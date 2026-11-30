@@ -49,6 +49,8 @@ from pydantic import BaseModel, Field
 
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
+from redis import Redis
+from sqlalchemy import text
 from werkzeug.utils import secure_filename
 from PyPDF2 import PdfReader
 from schemas.application_schema import ApplicationSchema
@@ -146,7 +148,8 @@ app.config["MAX_CONTENT_LENGTH"] = 5 * 1024 * 1024
 
 
 # Database Configuration
-app.config["SQLALCHEMY_DATABASE_URI"] = (
+app.config["SQLALCHEMY_DATABASE_URI"] = os.getenv(
+    "DATABASE_URL",
     "postgresql://postgres:postgres123@localhost:5434/job_tracker"
 )
 
@@ -170,6 +173,43 @@ os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
 
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
+# --------------------------------------------------
+# Health Check API
+# --------------------------------------------------
+
+@app.route("/api/health", methods=["GET"])
+def health_check():
+    database_status = "connected"
+    redis_status = "connected"
+
+    try:
+        db.session.execute(text("SELECT 1"))
+    except Exception:
+        database_status = "disconnected"
+        logger.exception("Database health check failed")
+
+    try:
+        redis_client = Redis.from_url(
+            app.config["CACHE_REDIS_URL"],
+            socket_connect_timeout=2,
+            socket_timeout=2
+        )
+        redis_client.ping()
+    except Exception:
+        redis_status = "disconnected"
+        logger.exception("Redis health check failed")
+
+    is_healthy = (
+        database_status == "connected"
+        and redis_status == "connected"
+    )
+
+    return jsonify({
+        "status": "healthy" if is_healthy else "unhealthy",
+        "database": database_status,
+        "redis": redis_status
+    }), 200 if is_healthy else 503
+
 
 
 # --------------------------------------------------

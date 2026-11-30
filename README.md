@@ -942,3 +942,74 @@ pytest tests/test_api_versioning.py -v
 ---
 
 *Developed as a hands-on Python Flask SaaS project, focusing on backend development, REST API design, API versioning, database management and optimization, authentication, external API integration, caching, email automation, analytics, webhooks, security implementation, background processing, automated testing, and CI/CD.*
+
+---
+
+## Day 19 - Containerisation & Environment Configuration
+
+### Features Implemented
+
+**1. Multi-Stage Dockerfile**
+- Created a multi-stage Dockerfile using Python 3.12 slim.
+- Separated dependency installation and runtime stages.
+- Used a Python virtual environment inside the container.
+- Configured the application to run as a non-root user.
+- Used Gunicorn to serve the Flask application.
+
+**2. Docker Compose Services**
+
+Configured the following services using Docker Compose:
+
+| Service | Purpose |
+|---|---|
+| Flask Web | Runs the Flask REST API |
+| PostgreSQL | Stores application data |
+| Redis | Provides caching and message broker support |
+| Celery Worker | Executes background tasks |
+| Celery Beat | Schedules periodic tasks |
+| Flower | Monitors Celery workers and tasks |
+
+**3. Environment Configuration**
+- Created `.env.example` as an environment variable template.
+- Configured database connection using `DATABASE_URL`.
+- Configured Redis using `REDIS_URL`.
+- Configured Celery broker and result backend URLs.
+- Configured JWT, email, and webhook settings using environment variables.
+- Added `.dockerignore` to exclude secrets, virtual environments, and unnecessary files from Docker builds.
+
+**4. Health Check API**
+- Implemented `GET /api/health`.
+- Checks PostgreSQL connectivity using `SELECT 1`.
+- Checks Redis connectivity using Redis PING.
+- Returns service status as `healthy` or `unhealthy`.
+- Returns HTTP 200 when both services are connected and HTTP 503 otherwise.
+
+**5. Docker Volumes and Health Checks**
+- Configured persistent PostgreSQL storage using a named volume.
+- Configured persistent upload storage.
+- Added PostgreSQL and Redis health checks.
+- Configured Flask Web and Flower health checks.
+- Used Docker Compose service dependencies to control startup order.
+
+### Day 19 Docker Verification
+
+- Successfully built all four application Docker images.
+- Started all six services using Docker Compose.
+- Verified PostgreSQL and Redis health.
+- Verified Flask API health endpoint.
+- Verified Celery Worker connectivity using `inspect ping`.
+- Confirmed one online worker in the Flower dashboard.
+- Successfully executed the automated test suite inside the Docker Web container.
+
+**Day 19 Test Results:**
+
+| Metric | Result |
+|---|---:|
+| Total tests passed | 135 |
+| Failed tests | 0 |
+| Execution time | 21.97 seconds |
+| Warnings | 180 |
+
+### Day 19 Deliverable
+
+Completed Docker containerisation, multi-stage image building, environment configuration, Docker Compose orchestration, service health checks, Celery monitoring, and container-based automated testing.
