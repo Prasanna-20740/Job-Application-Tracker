@@ -2,7 +2,7 @@
 
 A Python Flask-based Job Application Tracker SaaS designed to help users manage job applications, track application progress, upload and analyze resumes, discover external job opportunities, monitor application analytics, and manage interview schedules.
 
-The application follows a modular backend architecture and includes secure authentication, versioned RESTful APIs, database management, external integrations, automated notifications, background jobs, performance optimization, and comprehensive testing.
+The application follows a modular backend architecture and includes secure authentication, versioned RESTful APIs, database management, external integrations, automated notifications, background jobs, performance optimization, containerisation, and comprehensive testing.
 
 **GitHub Repository:** https://github.com/Prasanna-20740/Job-Application-Tracker
 
@@ -13,7 +13,7 @@ The application follows a modular backend architecture and includes secure authe
 - [Overview](#overview)
 - [Features](#features)
 - [Technology Stack](#technology-stack)
-- [Project Development Progress (Day 1–Day 18)](#project-development-progress)
+- [Project Development Progress (Day 1–Day 20)](#project-development-progress)
 - [API Endpoints](#api-endpoints)
 - [Project Structure](#project-structure)
 - [Installation and Setup](#installation-and-setup)
@@ -22,6 +22,7 @@ The application follows a modular backend architecture and includes secure authe
 - [Email Notification System](#email-notification-system)
 - [Security Implementation](#security-implementation)
 - [Automated Testing](#automated-testing)
+- [Load Testing](#load-testing)
 - [Project Status](#project-status)
 - [Developer](#developer)
 
@@ -54,6 +55,8 @@ The Job Application Tracker helps users maintain job application records, monito
 - Scheduled stale application email alerts using Celery Beat.
 - Background task monitoring using Flower.
 - Optimized analytics queries with a composite PostgreSQL index and performance benchmarking.
+- Multi-stage Docker image, full Docker Compose stack, and a `/api/health` health check endpoint.
+- PostgreSQL integration testing with Testcontainers and load testing with Locust.
 - Automated testing using Pytest and CI using GitHub Actions.
 
 ---
@@ -64,6 +67,7 @@ The Job Application Tracker helps users maintain job application records, monito
 - Python
 - Flask
 - Flask-OpenAPI3
+- Gunicorn
 
 ### Database and ORM
 - PostgreSQL
@@ -112,8 +116,10 @@ The Job Application Tracker helps users maintain job application records, monito
 - Pytest
 - Factory Boy
 - Pytest-Cov
+- Testcontainers (PostgreSQL integration tests)
+- Locust (load testing)
 - GitHub Actions
-- Docker
+- Docker (multi-stage build)
 - Docker Compose
 - Postman
 - Git and GitHub
@@ -555,6 +561,107 @@ Created `tests/test_api_versioning.py` covering the V1 response and deprecation 
 
 **Deliverable:** SQL analytics optimization, PostgreSQL composite indexing, Redis caching, SQL query profiling, and 10,000-record performance benchmarking.
 
+## Day 19 – Containerisation and Environment Configuration
+
+### Multi-Stage Dockerfile
+- Created a multi-stage Dockerfile using Python 3.12 slim.
+- Separated dependency installation and runtime stages.
+- Used a Python virtual environment inside the container.
+- Configured the application to run as a non-root user.
+- Used Gunicorn to serve the Flask application.
+
+### Docker Compose Services
+
+| Service | Purpose |
+|---|---|
+| Flask Web | Runs the Flask REST API |
+| PostgreSQL | Stores application data |
+| Redis | Provides caching and message broker support |
+| Celery Worker | Executes background tasks |
+| Celery Beat | Schedules periodic tasks |
+| Flower | Monitors Celery workers and tasks |
+
+### Environment Configuration
+- Created `.env.example` as an environment variable template.
+- Configured database connection using `DATABASE_URL`.
+- Configured Redis using `REDIS_URL`.
+- Configured Celery broker and result backend URLs.
+- Configured JWT, email, and webhook settings using environment variables.
+- Added `.dockerignore` to exclude secrets, virtual environments, and unnecessary files from Docker builds.
+
+### Health Check API
+- Implemented `GET /api/health`.
+- Checks PostgreSQL connectivity using `SELECT 1`.
+- Checks Redis connectivity using Redis PING.
+- Returns service status as `healthy` or `unhealthy`.
+- Returns HTTP 200 when both services are connected and HTTP 503 otherwise.
+
+### Docker Volumes and Health Checks
+- Configured persistent PostgreSQL storage using a named volume.
+- Configured persistent upload storage.
+- Added PostgreSQL and Redis health checks.
+- Configured Flask Web and Flower health checks.
+- Used Docker Compose service dependencies to control startup order.
+
+### Verification
+- Successfully built all four application Docker images.
+- Started all six services using Docker Compose.
+- Verified PostgreSQL and Redis health.
+- Verified the Flask API health endpoint.
+- Verified Celery Worker connectivity using `inspect ping`.
+- Confirmed one online worker in the Flower dashboard.
+- Successfully executed the automated test suite inside the Docker Web container.
+
+**Test Results:**
+
+| Metric | Result |
+|---|---:|
+| Total tests passed | 135 |
+| Failed tests | 0 |
+| Execution time | 21.97 seconds |
+| Warnings | 180 |
+
+**Deliverable:** Docker containerisation, multi-stage image building, environment configuration, Docker Compose orchestration, service health checks, Celery monitoring, and container-based automated testing.
+
+## Day 20 – Integration Testing, API Versioning Tests and Load Testing
+
+### PostgreSQL Integration Testing
+- Integrated Testcontainers for PostgreSQL-based integration testing.
+- Added an environment variable to enable PostgreSQL integration tests.
+- Verified application database operations against a real PostgreSQL container.
+- Kept SQLite-based tests available for faster local testing.
+
+### API Versioning Tests
+- Added automated tests for V1 and V2 API endpoints.
+- Verified V1 deprecation response headers.
+- Tested V2 full and summary response formats.
+- Tested invalid format handling.
+- Verified JWT authentication for versioned endpoints.
+
+### Load Testing with Locust
+- Created `locustfile.py` for API performance testing.
+- Configured authenticated test users.
+- Executed a five-minute load test with 50 concurrent users.
+- Tested API endpoints under concurrent requests.
+
+**Test Results:**
+
+| Metric | Result |
+|---|---:|
+| Automated tests passed | 135 |
+| Failed tests | 0 |
+| PostgreSQL integration tests | 135 passed |
+| API versioning tests | 5 passed |
+| Concurrent Locust users | 50 |
+| Load test duration | 5 minutes |
+| Total load test requests | 7,395 |
+| Load test failures | 0 |
+| Aggregate P95 response time | 32 ms |
+| Aggregate P99 response time | 100 ms |
+| Maximum response time | 860 ms |
+
+**Deliverable:** PostgreSQL integration testing, automated API versioning tests, and Locust-based load testing. Verified the application with 135 passing tests and completed a 50-user load test with zero failures.
+
 ---
 
 # API Endpoints
@@ -610,6 +717,11 @@ Query parameters: `page`, `per_page`, `status`, `format` (V2 only).
 |---|---|---|
 | GET | `/api/analytics` | Retrieve application analytics (Redis cached, 5-minute TTL) |
 
+## Health Check API
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/health` | Checks PostgreSQL and Redis connectivity. Returns `200` (healthy) or `503` (unhealthy) |
+
 ## Admin APIs
 | Method | Endpoint | Description |
 |---|---|---|
@@ -650,7 +762,11 @@ Job-Application-Tracker/
 ├── celery_app.py
 ├── tasks.py
 ├── seed.py
+├── locustfile.py
+├── Dockerfile
 ├── docker-compose.yml
+├── .dockerignore
+├── .env.example
 ├── requirements.txt
 ├── CHANGELOG.md
 ├── .coveragerc
@@ -665,11 +781,12 @@ Job-Application-Tracker/
 # Installation and Setup
 
 ## Prerequisites
-- Python 3.10+
-- PostgreSQL
+- Python 3.10+ (the Docker image uses Python 3.12)
 - Docker Desktop
-- Redis
 - Git
+- PostgreSQL and Redis (provided by Docker Compose; install locally only if you are not using Docker)
+
+You can run the project in two ways: **with Docker (recommended)** or **locally with a virtual environment**.
 
 ## 1. Clone Repository
 
@@ -678,13 +795,46 @@ git clone https://github.com/Prasanna-20740/Job-Application-Tracker.git
 cd Job-Application-Tracker
 ```
 
-## 2. Create Virtual Environment
+## 2. Configure Environment Variables
+
+Copy the template and fill in your own values (see [Environment Configuration](#environment-configuration)):
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell: `Copy-Item .env.example .env`
+
+## Option A – Run with Docker (Recommended)
+
+Build and start all services (Flask Web, PostgreSQL, Redis, Celery Worker, Celery Beat, Flower):
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Apply database migrations (if they are not applied automatically on startup):
+
+```bash
+docker compose exec web flask --app app db upgrade
+```
+
+Check the health endpoint:
+
+```bash
+curl http://127.0.0.1:5000/api/health
+```
+
+> `web` is the Flask service name in `docker-compose.yml`. Adjust it if your service is named differently.
+
+## Option B – Run Locally
+
+### Create and activate a virtual environment
 
 ```bash
 python -m venv .venv
 ```
-
-## 3. Activate Virtual Environment
 
 Windows PowerShell:
 
@@ -692,20 +842,16 @@ Windows PowerShell:
 .venv\Scripts\Activate.ps1
 ```
 
-## 4. Install Dependencies
+### Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-## 5. Configure Environment Variables
-
-Create a `.env` file in the project root and configure the required database, API, Redis, and email credentials (see [Environment Configuration](#environment-configuration)).
-
-## 6. Start PostgreSQL and Redis
+### Start PostgreSQL and Redis
 
 ```bash
-docker compose up -d
+docker compose up -d postgres redis
 docker compose ps
 ```
 
@@ -721,13 +867,13 @@ Expected output:
 PONG
 ```
 
-## 7. Run Database Migrations
+### Run database migrations
 
 ```bash
 flask --app app db upgrade
 ```
 
-## 8. Start the Flask Application
+### Start the Flask application
 
 ```bash
 python app.py
@@ -741,17 +887,27 @@ Swagger UI: `http://127.0.0.1:5000/openapi/swagger`
 
 # Environment Configuration
 
-Create a `.env` file in the project root.
+Copy `.env.example` to `.env` in the project root and replace the placeholders.
 
 Example placeholders:
 
 ```env
-# Adzuna API
-ADZUNA_APP_ID=your_adzuna_app_id
-ADZUNA_APP_KEY=your_adzuna_app_key
+# Database
+DATABASE_URL=postgresql://your_db_user:your_db_password@localhost:5432/your_db_name
 
 # Redis
 REDIS_URL=redis://localhost:6379/0
+
+# Celery
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/0
+
+# JWT
+JWT_SECRET_KEY=your_jwt_secret_key
+
+# Adzuna API
+ADZUNA_APP_ID=your_adzuna_app_id
+ADZUNA_APP_KEY=your_adzuna_app_key
 
 # Mailtrap SMTP
 MAIL_SERVER=sandbox.smtp.mailtrap.io
@@ -761,25 +917,50 @@ MAIL_PASSWORD=your_mailtrap_password
 MAIL_USE_TLS=True
 MAIL_USE_SSL=False
 MAIL_DEFAULT_SENDER=testing@example.com
+
+# Webhooks
+WEBHOOK_SECRET=your_webhook_signing_secret
+SLACK_WEBHOOK_URL=your_slack_incoming_webhook_url
 ```
 
-Configure the PostgreSQL connection according to the database settings used by the application.
+> Inside Docker Compose, use the service hostnames (for example `postgres` and `redis`) instead of `localhost` in `DATABASE_URL`, `REDIS_URL`, and the Celery URLs. Keep the variable names consistent with your `.env.example`.
 
-**Security:** Never commit `.env` or real API credentials to GitHub. Use placeholder values in `.env.example`.
+**Security:** Never commit `.env` or real API credentials to GitHub. Use placeholder values in `.env.example`. `.dockerignore` keeps secrets out of Docker builds.
 
 ---
 
 # Running the Application
 
-Start Docker services:
+## With Docker Compose
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
-Apply database migrations:
+This starts all six services:
+
+| Service | Purpose |
+|---|---|
+| Flask Web | REST API (served with Gunicorn) |
+| PostgreSQL | Database |
+| Redis | Cache, rate limiting, and Celery broker |
+| Celery Worker | Background tasks |
+| Celery Beat | Scheduled tasks |
+| Flower | Task monitoring at `http://127.0.0.1:5555` |
+
+Useful commands:
 
 ```bash
+docker compose logs -f
+docker compose down
+```
+
+## Locally (without Docker for the app)
+
+Start Docker services for PostgreSQL and Redis, then apply migrations:
+
+```bash
+docker compose up -d postgres redis
 flask --app app db upgrade
 ```
 
@@ -854,6 +1035,7 @@ Mailtrap Email Sandbox was used to verify SMTP connectivity, weekly digest deliv
 | Input Sanitization | nh3 |
 | Cross-Origin Protection | Flask-CORS |
 | Webhook Verification | HMAC-SHA256 |
+| Container Security | Non-root user in Docker image, `.dockerignore` for secrets |
 
 The local development configuration uses HTTP. HTTPS enforcement should be configured appropriately when deploying to production.
 
@@ -873,6 +1055,12 @@ Run tests with coverage:
 pytest --cov=app --cov=services --cov-report=term-missing
 ```
 
+Run tests inside the Docker Web container:
+
+```bash
+docker compose exec web pytest -q
+```
+
 Run individual test modules:
 
 ```bash
@@ -885,25 +1073,60 @@ pytest tests/test_security.py -v
 pytest tests/test_api_versioning.py -v
 ```
 
-## Latest Test Results – Day 18
+## PostgreSQL Integration Tests
+
+Integration tests run against a real PostgreSQL container using Testcontainers. Docker must be running. Enable them with the environment variable defined in your test configuration (for example in `tests/conftest.py`), then run:
+
+```bash
+pytest -q
+```
+
+SQLite-based tests remain the default for faster local runs.
+
+## Latest Test Results – Day 20
 
 | Metric | Result |
 |---|---:|
 | Total Tests Passed | 135 |
 | Tests Failed | 0 |
+| PostgreSQL Integration Tests | 135 passed |
 | Overall Coverage (Day 17) | 82% |
 | Security Tests | Passed |
 | Webhook Tests | Passed |
 | Admin API Tests | Passed |
 | Authentication Tests | Passed |
-| API Versioning Tests | Passed |
+| API Versioning Tests | 5 passed |
 | Application API Tests | Passed |
+
+---
+
+# Load Testing
+
+Load testing is done with Locust using `locustfile.py`.
+
+Start the application, then run:
+
+```bash
+locust -f locustfile.py --host http://127.0.0.1:5000
+```
+
+Open the Locust web UI at `http://localhost:8089`.
+
+### Load Test Results (50 concurrent users, 5 minutes)
+
+| Metric | Result |
+|---|---:|
+| Total requests | 7,395 |
+| Failures | 0 |
+| Aggregate P95 response time | 32 ms |
+| Aggregate P99 response time | 100 ms |
+| Maximum response time | 860 ms |
 
 ---
 
 # Project Status
 
-**Development Progress: Day 1 – Day 18 completed.** All changes are pushed to the `main` branch.
+**Development Progress: Day 1 – Day 20 completed.** All changes are pushed to the `main` branch.
 
 ### Major Milestones
 - Modular Flask backend architecture with a service layer.
@@ -922,6 +1145,8 @@ pytest tests/test_api_versioning.py -v
 - Asynchronous resume parsing and scheduled stale application alerts.
 - API versioning (V1/V2) with deprecation headers and a migration guide.
 - SQL query optimization, composite indexing, Redis analytics caching, and performance benchmarking.
+- Docker containerisation with a multi-stage Dockerfile, six-service Docker Compose stack, and a health check API.
+- PostgreSQL integration testing with Testcontainers and Locust load testing (50 users, zero failures).
 - Automated testing and GitHub Actions CI.
 
 ### Future Enhancements
@@ -941,121 +1166,4 @@ pytest tests/test_api_versioning.py -v
 
 ---
 
-*Developed as a hands-on Python Flask SaaS project, focusing on backend development, REST API design, API versioning, database management and optimization, authentication, external API integration, caching, email automation, analytics, webhooks, security implementation, background processing, automated testing, and CI/CD.*
-
----
-
-## Day 19 - Containerisation & Environment Configuration
-
-### Features Implemented
-
-**1. Multi-Stage Dockerfile**
-- Created a multi-stage Dockerfile using Python 3.12 slim.
-- Separated dependency installation and runtime stages.
-- Used a Python virtual environment inside the container.
-- Configured the application to run as a non-root user.
-- Used Gunicorn to serve the Flask application.
-
-**2. Docker Compose Services**
-
-Configured the following services using Docker Compose:
-
-| Service | Purpose |
-|---|---|
-| Flask Web | Runs the Flask REST API |
-| PostgreSQL | Stores application data |
-| Redis | Provides caching and message broker support |
-| Celery Worker | Executes background tasks |
-| Celery Beat | Schedules periodic tasks |
-| Flower | Monitors Celery workers and tasks |
-
-**3. Environment Configuration**
-- Created `.env.example` as an environment variable template.
-- Configured database connection using `DATABASE_URL`.
-- Configured Redis using `REDIS_URL`.
-- Configured Celery broker and result backend URLs.
-- Configured JWT, email, and webhook settings using environment variables.
-- Added `.dockerignore` to exclude secrets, virtual environments, and unnecessary files from Docker builds.
-
-**4. Health Check API**
-- Implemented `GET /api/health`.
-- Checks PostgreSQL connectivity using `SELECT 1`.
-- Checks Redis connectivity using Redis PING.
-- Returns service status as `healthy` or `unhealthy`.
-- Returns HTTP 200 when both services are connected and HTTP 503 otherwise.
-
-**5. Docker Volumes and Health Checks**
-- Configured persistent PostgreSQL storage using a named volume.
-- Configured persistent upload storage.
-- Added PostgreSQL and Redis health checks.
-- Configured Flask Web and Flower health checks.
-- Used Docker Compose service dependencies to control startup order.
-
-### Day 19 Docker Verification
-
-- Successfully built all four application Docker images.
-- Started all six services using Docker Compose.
-- Verified PostgreSQL and Redis health.
-- Verified Flask API health endpoint.
-- Verified Celery Worker connectivity using `inspect ping`.
-- Confirmed one online worker in the Flower dashboard.
-- Successfully executed the automated test suite inside the Docker Web container.
-
-**Day 19 Test Results:**
-
-| Metric | Result |
-|---|---:|
-| Total tests passed | 135 |
-| Failed tests | 0 |
-| Execution time | 21.97 seconds |
-| Warnings | 180 |
-
-### Day 19 Deliverable
-
-Completed Docker containerisation, multi-stage image building, environment configuration, Docker Compose orchestration, service health checks, Celery monitoring, and container-based automated testing.
-
----
-
-## Day 20 - Integration Testing, API Versioning & Load Testing
-
-### Features Implemented
-
-**1. PostgreSQL Integration Testing**
-- Integrated Testcontainers for PostgreSQL-based integration testing.
-- Added an environment variable to enable PostgreSQL integration tests.
-- Verified application database operations against a real PostgreSQL container.
-- Kept SQLite-based tests available for faster local testing.
-
-**2. API Versioning Tests**
-- Added automated tests for V1 and V2 API endpoints.
-- Verified V1 deprecation response headers.
-- Tested V2 full and summary response formats.
-- Tested invalid format handling.
-- Verified JWT authentication for versioned endpoints.
-
-**3. Load Testing with Locust**
-- Created `locustfile.py` for API performance testing.
-- Configured authenticated test users.
-- Executed a five-minute load test with 50 concurrent users.
-- Tested API endpoints under concurrent requests.
-
-### Day 20 Test Results
-
-| Metric | Result |
-|---|---:|
-| Automated tests passed | 135 |
-| Failed tests | 0 |
-| PostgreSQL integration tests | 135 passed |
-| API versioning tests | 5 passed |
-| Concurrent Locust users | 50 |
-| Load test duration | 5 minutes |
-| Total load test requests | 7,395 |
-| Load test failures | 0 |
-| Aggregate P95 response time | 32 ms |
-| Aggregate P99 response time | 100 ms |
-| Maximum response time | 860 ms |
-
-### Day 20 Deliverable
-
-Completed PostgreSQL integration testing, automated API versioning tests, and Locust-based load testing. Verified the application with 135 passing tests and completed a 50-user load test with zero failures.
-
+*Developed as a hands-on Python Flask SaaS project, focusing on backend development, REST API design, API versioning, database management and optimization, authentication, external API integration, caching, email automation, analytics, webhooks, security implementation, background processing, containerisation, automated testing, load testing, and CI/CD.*
