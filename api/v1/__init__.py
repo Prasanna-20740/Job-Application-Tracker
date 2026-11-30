@@ -8,7 +8,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 v1_bp = APIBlueprint(
     "api_v1",
     __name__,
-    doc_ui=False
+    doc_ui=True
 )
 
 
@@ -87,3 +87,4 @@ def get_applications_v1():
     response.headers["X-Total-Pages"] = str(pagination.pages)
 
     return response
+

@@ -1,19 +1,31 @@
 
+import os
+
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import scoped_session, sessionmaker
-
 from flask_jwt_extended import create_access_token
 
 import app as app_module
 from tests.factories import UserFactory, ApplicationFactory
 
+@pytest.fixture(scope="session")
+def test_database_url():
+    if os.getenv("RUN_POSTGRES_INTEGRATION") != "1":
+        yield "sqlite://"
+        return
+
+    from testcontainers.postgres import PostgresContainer
+
+    with PostgresContainer("postgres:16") as postgres:
+        yield postgres.get_connection_url()
+
 
 @pytest.fixture
-def app():
+def app(test_database_url):
     app_module.app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI="sqlite://",
+        SQLALCHEMY_DATABASE_URI=test_database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         JWT_SECRET_KEY="test-secret-key-for-pytest-at-least-32-characters",
     )
@@ -23,7 +35,9 @@ def app():
 
 @pytest.fixture
 def db(app):
-    engine = create_engine("sqlite://")
+    database_url = app.config["SQLALCHEMY_DATABASE_URI"]
+
+    engine = create_engine(database_url)
     connection = engine.connect()
     transaction = connection.begin()
 
@@ -66,6 +80,7 @@ def auth_user(db, factories):
     db.session.flush()
 
     return user
+
 
 @pytest.fixture
 def admin_user(db, factories):
@@ -115,3 +130,4 @@ def client(app, db, auth_headers):
 @pytest.fixture
 def service(db):
     return app_module.application_service
+

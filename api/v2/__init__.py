@@ -8,7 +8,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 v2_bp = APIBlueprint(
     "api_v2",
     __name__,
-    doc_ui=False
+    doc_ui=True
 )
 
 
@@ -95,3 +95,4 @@ def get_applications_v2():
             "has_prev": pagination.has_prev
         }
     })
+

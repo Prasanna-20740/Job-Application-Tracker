@@ -1013,3 +1013,49 @@ Configured the following services using Docker Compose:
 ### Day 19 Deliverable
 
 Completed Docker containerisation, multi-stage image building, environment configuration, Docker Compose orchestration, service health checks, Celery monitoring, and container-based automated testing.
+
+---
+
+## Day 20 - Integration Testing, API Versioning & Load Testing
+
+### Features Implemented
+
+**1. PostgreSQL Integration Testing**
+- Integrated Testcontainers for PostgreSQL-based integration testing.
+- Added an environment variable to enable PostgreSQL integration tests.
+- Verified application database operations against a real PostgreSQL container.
+- Kept SQLite-based tests available for faster local testing.
+
+**2. API Versioning Tests**
+- Added automated tests for V1 and V2 API endpoints.
+- Verified V1 deprecation response headers.
+- Tested V2 full and summary response formats.
+- Tested invalid format handling.
+- Verified JWT authentication for versioned endpoints.
+
+**3. Load Testing with Locust**
+- Created `locustfile.py` for API performance testing.
+- Configured authenticated test users.
+- Executed a five-minute load test with 50 concurrent users.
+- Tested API endpoints under concurrent requests.
+
+### Day 20 Test Results
+
+| Metric | Result |
+|---|---:|
+| Automated tests passed | 135 |
+| Failed tests | 0 |
+| PostgreSQL integration tests | 135 passed |
+| API versioning tests | 5 passed |
+| Concurrent Locust users | 50 |
+| Load test duration | 5 minutes |
+| Total load test requests | 7,395 |
+| Load test failures | 0 |
+| Aggregate P95 response time | 32 ms |
+| Aggregate P99 response time | 100 ms |
+| Maximum response time | 860 ms |
+
+### Day 20 Deliverable
+
+Completed PostgreSQL integration testing, automated API versioning tests, and Locust-based load testing. Verified the application with 135 passing tests and completed a 50-user load test with zero failures.
+
