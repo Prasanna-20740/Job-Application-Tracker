@@ -1,4 +1,4 @@
-﻿# Job Application Tracker SaaS
+# Job Application Tracker SaaS
 
 A Python Flask-based Job Application Tracker SaaS designed to help users manage job applications, track application progress, upload and analyze resumes, discover external job opportunities, monitor application analytics, and manage interview schedules.
 
@@ -13,7 +13,7 @@ The application follows a modular backend architecture and includes secure authe
 - [Overview](#overview)
 - [Features](#features)
 - [Technology Stack](#technology-stack)
-- [Project Development Progress (Day 1–Day 21)](#project-development-progress)
+- [Project Development Progress (Day 1–Day 22)](#project-development-progress)
 - [API Endpoints](#api-endpoints)
 - [Project Structure](#project-structure)
 - [Installation and Setup](#installation-and-setup)
@@ -67,6 +67,8 @@ The Job Application Tracker helps users maintain job application records, monito
 - React 18
 - Vite
 - React Router DOM v6
+- PropTypes
+- React Hooks (`useState`, `useEffect`)
 - ESLint
 - Prettier
 
@@ -131,6 +133,40 @@ The Job Application Tracker helps users maintain job application records, monito
 - Postman
 - Git and GitHub
 
+## Project Development Progress (Day 1–Day 22)
+
+> **Documentation note:** The supplied README contained detailed day-wise records from Day 12 onward, but did not include individual Day 1–Day 11 entries. The Day 1–Day 8 summary below is therefore a high-level overview of the initial backend foundation, not a reconstructed daily changelog.
+
+## Day 1–Day 8 – Initial Backend Foundation
+
+- Started the Job Application Tracker backend using Python and Flask.
+- Established the modular backend structure and REST API foundation.
+- Built the core job application management workflow and database-backed application records.
+- Developed the initial authentication, validation, and application service foundations.
+- Prepared the project for later resume processing, integrations, analytics, and automated testing.
+
+## Day 9 – External Job Search Integration
+
+- Integrated the Adzuna Job Search API.
+- Added `GET /api/jobs/search` to search external job opportunities using query and location parameters.
+- Added Redis caching for job search results with a 30-minute cache duration.
+
+## Day 10 – Email Notifications
+
+- Integrated Mailtrap SMTP for development email testing.
+- Implemented email notification functionality for the application workflow.
+- Verified email-related functionality through automated tests.
+
+**Test Results recorded for Day 10:** 92 passed.
+
+## Day 11 – CSV Data Management
+
+- Implemented CSV export for job application records.
+- Added CSV import and bulk application status update functionality.
+- Added automated tests in `tests/test_csv_api.py`.
+
+**Test Results recorded for Day 11:** 100 passed.
+
 ## Day 21 - React 18 Setup & Frontend Tooling
 
 ### Features Implemented
@@ -186,6 +222,60 @@ The Job Application Tracker helps users maintain job application records, monito
 Completed React 18 frontend initialization, Vite tooling, React Router v6 configuration, frontend folder structure, ESLint and Prettier setup, and verification of all four application routes.
 
 ---
+
+## Day 22 – Reusable React Component Architecture
+
+### Component Architecture
+
+- Created reusable common components:
+  - `Button.jsx` – configurable button variants, button types, disabled state, and click handling.
+  - `Input.jsx` – reusable labelled input with controlled value and change handling.
+  - `Card.jsx` – reusable content card with optional title and custom class name.
+  - `Badge.jsx` – reusable badge with configurable visual variants.
+- Added application-specific components:
+  - `StatusBadge.jsx` – maps application statuses to badge variants.
+  - `ApplicationCard.jsx` – displays job title, company, location, applied date, and application status.
+- Added PropTypes validation for component props.
+
+### Layout and Routing
+
+- Created a shared `Layout.jsx` component with header, navigation, page content, and footer.
+- Used React Router nested routes and `Outlet` to render pages inside the shared layout.
+- Kept the Login route outside the common application layout.
+- Added a `/components-demo` route.
+
+### React Hooks and Component Demo
+
+- Created `ComponentsDemo.jsx` to demonstrate all reusable components.
+- Used `useState` to manage a controlled name input.
+- Used `useEffect` to update the browser document title when the name changes.
+- Added interactive button handling and sample application data.
+
+### Styling and Verification
+
+- Added reusable component and layout styles in `App.css`.
+- Added responsive styling for the application layout.
+- Verified the Components Demo page in the browser.
+- Tested controlled input updates, document title changes, button click handling, badge variants, and application card rendering.
+- Installed `prop-types`.
+
+### Day 22 Verification Results
+
+| Verification | Result |
+|---|---|
+| Components Demo route | Passed |
+| Controlled input with `useState` | Passed |
+| Document title update with `useEffect` | Passed |
+| Button interaction | Passed |
+| Badge and StatusBadge variants | Passed |
+| ApplicationCard rendering | Passed |
+| Prettier format check | Passed |
+| ESLint | Passed |
+| Production build | Successful |
+
+### Day 22 Deliverable
+
+Completed reusable React common components, application-specific components, PropTypes validation, shared layout, nested routing, a component showcase page, interactive React Hooks examples, and responsive styling.
 
 # API Endpoints
 - `GET /applications/export`
@@ -651,7 +741,18 @@ Job-Application-Tracker/
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
+│   │   │   ├── common/
+│   │   │   │   ├── Button.jsx
+│   │   │   │   ├── Input.jsx
+│   │   │   │   ├── Card.jsx
+│   │   │   │   └── Badge.jsx
+│   │   │   └── applications/
+│   │   │       ├── StatusBadge.jsx
+│   │   │       └── ApplicationCard.jsx
+│   │   ├── layouts/
+│   │   │   └── Layout.jsx
 │   │   ├── pages/
+│   │   │   └── ComponentsDemo.jsx
 │   │   ├── hooks/
 │   │   ├── services/
 │   │   ├── App.jsx
@@ -1004,7 +1105,7 @@ pytest -q
 
 SQLite-based tests remain the default for faster local runs.
 
-## Latest Test Results – Day 20
+## Backend Test Results – Day 20
 
 | Metric | Result |
 |---|---:|
@@ -1018,6 +1119,15 @@ SQLite-based tests remain the default for faster local runs.
 | Authentication Tests | Passed |
 | API Versioning Tests | 5 passed |
 | Application API Tests | Passed |
+
+### Frontend Verification – Day 22
+
+| Check | Result |
+|---|---|
+| ESLint | Passed |
+| Prettier format check | Passed |
+| Vite production build | Successful |
+| Components Demo interaction checks | Passed |
 
 ---
 
@@ -1047,7 +1157,7 @@ Open the Locust web UI at `http://localhost:8089`.
 
 # Project Status
 
-**Development Progress: Day 1 – Day 21 completed.** The backend milestones are complete, and the React frontend foundation has been initialized.
+**Development Progress: Day 1 – Day 22 completed.** The backend milestones and React frontend foundation, reusable component architecture, and component demo page have been completed.
 
 ### Major Milestones
 - Modular Flask backend architecture with a service layer.
@@ -1071,6 +1181,7 @@ Open the Locust web UI at `http://localhost:8089`.
 - Automated testing and GitHub Actions CI.
 - React 18 frontend initialized with Vite and React Router v6.
 - Frontend code quality configured with ESLint and Prettier.
+- Reusable React components with PropTypes, shared layout, nested routing, React Hooks demonstrations, and a Components Demo page.
 
 ### Future Enhancements
 - Deployment and production configuration (HTTPS enforcement, production settings).
