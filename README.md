@@ -1,4 +1,4 @@
-# Job Application Tracker SaaS
+﻿# Job Application Tracker SaaS
 
 A Python Flask-based Job Application Tracker SaaS designed to help users manage job applications, track application progress, upload and analyze resumes, discover external job opportunities, monitor application analytics, and manage interview schedules.
 
@@ -13,7 +13,7 @@ The application follows a modular backend architecture and includes secure authe
 - [Overview](#overview)
 - [Features](#features)
 - [Technology Stack](#technology-stack)
-- [Project Development Progress (Day 1–Day 20)](#project-development-progress)
+- [Project Development Progress (Day 1–Day 21)](#project-development-progress)
 - [API Endpoints](#api-endpoints)
 - [Project Structure](#project-structure)
 - [Installation and Setup](#installation-and-setup)
@@ -62,6 +62,13 @@ The Job Application Tracker helps users maintain job application records, monito
 ---
 
 ## Technology Stack
+
+### Frontend
+- React 18
+- Vite
+- React Router DOM v6
+- ESLint
+- Prettier
 
 ### Backend
 - Python
@@ -124,160 +131,63 @@ The Job Application Tracker helps users maintain job application records, monito
 - Postman
 - Git and GitHub
 
+## Day 21 - React 18 Setup & Frontend Tooling
+
+### Features Implemented
+
+**1. React Frontend Setup**
+- Created a React 18 application using Vite.
+- Configured JavaScript-based frontend development.
+- Installed React 18.3.1 and React DOM 18.3.1.
+- Installed React Router DOM 6.30.6.
+
+**2. Frontend Folder Structure**
+- Created reusable components directory.
+- Created pages directory for application screens.
+- Created hooks directory for custom React hooks.
+- Created services directory for API integration.
+
+**3. React Router Configuration**
+- Configured BrowserRouter, Routes, and Route.
+- Created four page components:
+  - Home (`/`)
+  - Login (`/login`)
+  - Dashboard (`/dashboard`)
+  - Applications (`/applications`)
+
+**4. Code Quality & Formatting**
+- Configured ESLint with recommended JavaScript and React Hooks rules.
+- Installed Prettier and created `.prettierrc.json`.
+- Added formatting and formatting-check scripts.
+- Verified ESLint and Prettier.
+
+### Day 21 Verification Results
+
+| Verification | Result |
+|---|---|
+| React version | 18.3.1 |
+| React Router | 6.30.6 |
+| ESLint | Passed |
+| Prettier | Passed |
+| Production build | Successful |
+| Home route | Passed |
+| Login route | Passed |
+| Dashboard route | Passed |
+| Applications route | Passed |
+
+### Day 21 Security Note
+
+- `npm audit` reports two moderate vulnerabilities in the React Router v6 dependency.
+- Kept React Router v6 to satisfy the Day 21 requirement.
+- Avoided force-upgrading to React Router v7 because it would change the requested major version.
+
+### Day 21 Deliverable
+
+Completed React 18 frontend initialization, Vite tooling, React Router v6 configuration, frontend folder structure, ESLint and Prettier setup, and verification of all four application routes.
+
 ---
 
-# Project Development Progress
-
-## Day 1 – Project Setup and Architecture
-- Planned the Job Application Tracker SaaS.
-- Identified project requirements and core features.
-- Designed a modular Flask backend architecture.
-- Created a Python virtual environment.
-- Installed Flask and Flask-SQLAlchemy.
-- Configured PostgreSQL using Docker.
-- Initialized Git and the GitHub repository.
-
-**Deliverable:** Initial project setup and backend architecture.
-
-## Day 2 – Database Design and Models
-- Integrated PostgreSQL with Flask.
-- Configured SQLAlchemy ORM.
-- Integrated Flask-Migrate and Alembic.
-- Created the `JobApplication` and `User` models.
-- Implemented application status using a Python Enum.
-- Designed user and application relationships.
-
-**Deliverable:** Database models and migration setup.
-
-## Day 3 – REST API Development
-- Implemented RESTful APIs.
-- Developed application CRUD operations (create, retrieve, update, delete).
-- Added request validation and structured error handling.
-- Added user management endpoints.
-
-**Deliverable:** Core application management APIs.
-
-## Day 4 – Resume Upload and PDF Processing
-- Implemented PDF resume upload.
-- Added file type and PDF signature validation.
-- Configured file storage.
-- Integrated PyPDF2 for PDF text extraction.
-- Developed basic resume skill extraction.
-- Created resume-related API endpoints.
-
-**Deliverable:** Resume upload and PDF processing functionality.
-
-## Day 5 – Service Layer and Business Logic
-- Created `ApplicationService`.
-- Separated business logic from API routes.
-- Implemented reusable service methods.
-- Added custom exceptions: `ApplicationNotFound` and `DuplicateApplication`.
-- Improved error handling and code organization.
-
-**Deliverable:** Modular service-layer architecture.
-
-## Day 6 – Pytest and GitHub Actions CI
-- Configured Pytest and reusable test fixtures.
-- Integrated Factory Boy.
-- Configured SQLite for testing.
-- Integrated pytest-cov.
-- Created application API and service tests.
-- Configured GitHub Actions CI.
-- Successfully passed 83 tests.
-- Achieved 84% overall test coverage at this stage.
-
-**Deliverable:** Automated testing and CI workflow.
-
-## Day 7 – JWT Authentication and Advanced Testing
-- Integrated Flask-JWT-Extended.
-- Implemented user registration and login.
-- Implemented access and refresh tokens.
-- Configured token expiration.
-- Implemented token blocklist, logout, and token revocation.
-- Protected application API routes.
-- Created authentication test cases.
-
-**Deliverable:** Secure JWT authentication system.
-
-## Day 8 – REST API Enhancement and Swagger Documentation
-- Integrated Flask-OpenAPI3.
-- Configured Swagger UI and documented REST API endpoints.
-- Implemented application pagination and statistics.
-- Added pagination response headers.
-- Created a Postman collection.
-- Tested CRUD operations and API responses.
-
-**Swagger UI:** `http://127.0.0.1:5000/openapi/swagger`
-
-**Deliverable:** Documented and enhanced REST API.
-
-## Day 9 – External Job Search API and Redis Caching
-
-### Adzuna API Integration
-- Integrated the Adzuna Job Search API.
-- Configured API credentials using environment variables.
-- Implemented keyword-based and location-based job search.
-- Created `JobSearchService` and the Pydantic `JobSuggestion` DTO.
-- Added external API error handling.
-
-### Redis Integration
-- Integrated Redis with Flask and Docker Compose.
-- Implemented job search result caching.
-- Configured 30-minute cache expiration.
-- Implemented cache hit and cache miss detection.
-
-**API Example:** `GET /api/jobs/search?q=python&location=chennai`
-
-**Deliverable:** External job search and Redis caching.
-
-## Day 10 – Email Notifications and Interview Reminders
-
-### Email Integration
-- Integrated Flask-Mail.
-- Configured the Mailtrap Email Sandbox.
-- Configured SMTP credentials using environment variables.
-- Verified email delivery through Mailtrap.
-
-### Weekly Job Application Digest
-- Retrieves applications updated during the previous seven days.
-- Generates a weekly application summary showing company, role, and status.
-- Sends digest emails to registered users.
-- Scheduled weekly on Monday at 9:00 AM.
-
-### Interview Scheduling
-- Created the `Interview` database model and linked interviews with job applications.
-- Added interview date, time, type, meeting link, and notes.
-- Implemented automatic interview reminder emails.
-- Checks for upcoming interviews every five minutes.
-- Sends reminders approximately 24 hours before interviews.
-- Uses `reminder_sent` to prevent duplicate reminders.
-
-### HTML Email Templates
-- `templates/emails/weekly_digest.html`
-- `templates/emails/interview_reminder.html`
-
-**Deliverable:** Automated email notifications and interview reminders.
-
-## Day 11 – CSV Import, Export and Bulk Updates
-
-### CSV Export
-- Exported applications belonging to the authenticated user.
-- Downloaded application records as CSV (ID, company, role, status, applied date, notes).
-- Protected user data using JWT authentication and user-level filtering.
-
-### CSV Import
-- Implemented application import using CSV files.
-- Validated required CSV headers and application fields.
-- Created new applications when the ID was empty.
-- Updated existing applications using the application ID.
-- Skipped invalid rows and generated error logs.
-
-### Bulk Status Update
-- Implemented bulk application status updates.
-- Validated application IDs and status values.
-- Supported `APPLIED`, `PHONE_SCREEN`, `INTERVIEW`, `OFFER`, and `REJECTED` statuses.
-
-### API Endpoints
+# API Endpoints
 - `GET /applications/export`
 - `POST /applications/import`
 - `POST /applications/bulk-status-update`
@@ -738,6 +648,17 @@ All protected endpoints require JWT authentication. Admin endpoints additionally
 ```text
 Job-Application-Tracker/
 │
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── hooks/
+│   │   ├── services/
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+│
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
@@ -1126,7 +1047,7 @@ Open the Locust web UI at `http://localhost:8089`.
 
 # Project Status
 
-**Development Progress: Day 1 – Day 20 completed.** All changes are pushed to the `main` branch.
+**Development Progress: Day 1 – Day 21 completed.** The backend milestones are complete, and the React frontend foundation has been initialized.
 
 ### Major Milestones
 - Modular Flask backend architecture with a service layer.
@@ -1148,6 +1069,8 @@ Open the Locust web UI at `http://localhost:8089`.
 - Docker containerisation with a multi-stage Dockerfile, six-service Docker Compose stack, and a health check API.
 - PostgreSQL integration testing with Testcontainers and Locust load testing (50 users, zero failures).
 - Automated testing and GitHub Actions CI.
+- React 18 frontend initialized with Vite and React Router v6.
+- Frontend code quality configured with ESLint and Prettier.
 
 ### Future Enhancements
 - Deployment and production configuration (HTTPS enforcement, production settings).
