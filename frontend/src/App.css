@@ -189,3 +189,88 @@
 .components-demo > p {
   margin-bottom: 24px;
 }
+
+
+/* Day 23 - Application Form */
+
+.applications-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.applications-page h1 {
+  margin-bottom: 8px;
+}
+
+.application-form {
+  max-width: 600px;
+  margin: 28px 0;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.application-form h2 {
+  margin-top: 0;
+  margin-bottom: 24px;
+}
+
+.application-form .form-group {
+  max-width: 100%;
+}
+
+.application-form label {
+  font-weight: 600;
+}
+
+.application-form input,
+.application-form select,
+.application-form textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  background: var(--bg);
+  color: inherit;
+}
+
+.application-form textarea {
+  resize: vertical;
+}
+
+.application-form input:focus,
+.application-form select:focus,
+.application-form textarea:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.field-error,
+.form-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 14px;
+}
+
+.form-success {
+  color: #15803d;
+  font-weight: 600;
+}
+
+.application-form button {
+  margin-left: 0;
+}
+
+@media (max-width: 600px) {
+  .applications-page {
+    padding: 20px 12px;
+  }
+
+  .application-form {
+    padding: 18px;
+  }
+}
