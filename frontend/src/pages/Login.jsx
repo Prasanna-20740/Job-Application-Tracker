@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { loginUser } from '../services/authService';
+import useAuth from '../hooks/useAuth';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -8,6 +9,8 @@ export default function Login() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const { login } = useAuth();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -18,12 +21,17 @@ export default function Login() {
 
     try {
       const data = await loginUser(email, password);
-      
+
+      login(data.access_token);
 
       setSuccess(data.message || 'Login successful!');
       setPassword('');
     } catch (err) {
-      setError(err.message);
+      setError(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          err.message,
+      );
     } finally {
       setLoading(false);
     }

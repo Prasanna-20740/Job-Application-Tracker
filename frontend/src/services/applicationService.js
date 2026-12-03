@@ -1,39 +1,24 @@
 
+import api from './api';
+
+// Create application
 export async function createApplication(applicationData) {
-  const token = sessionStorage.getItem('access_token');
+  const response = await api.post('/applications', applicationData);
+  return response.data;
+}
 
-  if (!token) {
-    throw new Error('Please login before adding an application');
-  }
+// Fetch applications
+export async function getApplications(params = {}) {
+  const response = await api.get('/applications', { params });
+  return response.data;
+}
 
-  const response = await fetch('/api/applications', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(applicationData),
-  });
+// Update application status
+export async function updateApplication(applicationId, applicationData) {
+  const response = await api.patch(
+    `/applications/${applicationId}`,
+    applicationData,
+  );
 
-  const responseText = await response.text();
-
-  let data = {};
-
-  if (responseText) {
-    try {
-      data = JSON.parse(responseText);
-    } catch {
-      throw new Error(
-        `Invalid server response (HTTP ${response.status})`,
-      );
-    }
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      data.error || data.message || 'Failed to create application',
-    );
-  }
-
-  return data;
+  return response.data;
 }
