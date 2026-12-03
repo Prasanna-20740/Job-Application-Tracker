@@ -1,4 +1,8 @@
+
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+
+import { AuthProvider } from './context/AuthProvider';
+import PrivateRoute from './components/PrivateRoute';
 
 import Layout from './layouts/Layout';
 
@@ -10,20 +14,22 @@ import ComponentsDemo from './pages/ComponentsDemo';
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        {/* Login page without common layout */}
-        <Route path="/login" element={<Login />} />
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
 
-        {/* Common layout for application pages */}
-        <Route element={<Layout />}>
-          <Route path="/" element={<Home />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/applications" element={<Applications />} />
-          <Route path="/components-demo" element={<ComponentsDemo />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+          <Route element={<PrivateRoute />}>
+            <Route element={<Layout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/applications" element={<Applications />} />
+              <Route path="/components-demo" element={<ComponentsDemo />} />
+            </Route>
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

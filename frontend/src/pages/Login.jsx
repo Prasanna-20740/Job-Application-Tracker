@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { loginUser } from '../services/authService';
 import useAuth from '../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -11,6 +12,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
+  const navigate = useNavigate();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -22,7 +24,8 @@ export default function Login() {
     try {
       const data = await loginUser(email, password);
 
-      login(data.access_token);
+      login(data);
+      navigate('/dashboard');
 
       setSuccess(data.message || 'Login successful!');
       setPassword('');
