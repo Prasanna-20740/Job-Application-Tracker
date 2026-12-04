@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { applicationSchema } from '../../schemas/applicationSchema';
-import { createApplication } from '../../services/applicationService';
+import { useApplicationStore } from '../../store/applicationStore';
 
 function getLocalDate() {
   const today = new Date();
@@ -18,6 +18,11 @@ export default function ApplicationForm() {
   const [company, setCompany] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+
+  // Zustand store action
+  const addApplication = useApplicationStore(
+    (state) => state.addApplication,
+  );
 
   const {
     register,
@@ -50,7 +55,8 @@ export default function ApplicationForm() {
         notes: formData.notes,
       };
 
-      const result = await createApplication(applicationData);
+      // Add application through Zustand store
+      const result = await addApplication(applicationData);
 
       setSuccessMessage(
         result.message || 'Application created successfully!',
@@ -66,7 +72,11 @@ export default function ApplicationForm() {
 
       setCompany('');
     } catch (error) {
-      setSubmitError(error.message);
+      setSubmitError(
+        error.response?.data?.error ||
+          error.message ||
+          'Failed to create application',
+      );
     }
   }
 
