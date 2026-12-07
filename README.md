@@ -1,10 +1,10 @@
 # Job Application Tracker
 
-A full-stack Job Application Tracker built with **Flask, Python, PostgreSQL, Redis, React, and Docker**. This application helps users manage job applications, track application statuses, monitor progress, and organize their job search in one place.
+A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Redis, React, and Docker**. The application helps users manage job applications, track application statuses, monitor progress, and organize their job search in one place.
 
 **Developer:** Prasanna P  
-**Project Duration:** Day 1 – Day 23  
-**Current Stage:** Backend development completed through Day 20; frontend development completed through Day 23.
+**Project Duration:** Day 1 – Day 28  
+**Current Stage:** Backend development completed through Day 20; frontend development completed through Day 28.
 
 ---
 
@@ -21,7 +21,7 @@ A full-stack Job Application Tracker built with **Flask, Python, PostgreSQL, Red
 9. [Running the Application](#running-the-application)
 10. [API Documentation](#api-documentation)
 11. [Testing](#testing)
-12. [Frontend Development](#frontend-development)
+12. [Frontend Functionality](#frontend-functionality)
 13. [Security](#security)
 14. [Future Enhancements](#future-enhancements)
 15. [Developer](#developer)
@@ -34,9 +34,9 @@ The Job Application Tracker is a full-stack web application designed to simplify
 
 Users can maintain job application records, update application statuses, view analytics, and manage their job search activities.
 
-The backend is developed using Flask and PostgreSQL, with Redis for caching and background task support. The frontend is built using React and Vite.
+The backend is developed using Flask and PostgreSQL, with Redis for caching and background task support. The frontend is built using React and Vite, with client-side routing, authentication, state management, form validation, and interactive data-table functionality.
 
-The project follows a day-by-day development approach, covering backend development, API design, authentication, database management, testing, Docker deployment preparation, and frontend development.
+The project follows a day-by-day development approach, covering backend development, API design, authentication, database management, testing, Docker containerization, and frontend development.
 
 ## Features
 
@@ -47,36 +47,48 @@ The project follows a day-by-day development approach, covering backend developm
 - JWT-based authentication.
 - Access and refresh token support.
 - Job application CRUD operations.
-- Application status tracking.
+- Application status tracking and status history.
 - Job search API integration using Adzuna.
 - Redis caching.
 - Email reminders using Mailtrap.
 - CSV application export.
 - Application analytics and statistics.
-- Application status history.
-- Admin role and audit logging.
+- Admin and user roles.
+- Audit logging and user impersonation functionality.
 - Webhook integration with HMAC verification.
-- API rate limiting.
+- Slack webhook notifications and retry handling.
+- API rate limiting and security configuration.
 - API versioning (V1 and V2).
-- Celery background task processing.
-- Docker containerization.
-- PostgreSQL integration testing.
-- Locust performance testing.
+- Celery background task processing and scheduling.
+- Flower task monitoring.
+- Docker containerization with Docker Compose.
+- PostgreSQL integration testing using Testcontainers.
+- API performance testing using Locust.
 
 ### Frontend Features
 
-- React 18 with Vite.
-- React Router DOM navigation.
-- Reusable UI components.
-- Login page.
-- Dashboard page.
-- Applications page.
-- Controlled form inputs.
-- React Hook Form integration.
-- Zod schema validation.
-- Inline validation error messages.
-- API integration for login and application creation.
-- Responsive form styling.
+- React application built with Vite.
+- React Router navigation.
+- Login and authentication flow.
+- JWT access/refresh token handling.
+- Protected routes.
+- Logout functionality.
+- Axios API integration with request and response interceptors.
+- Zustand global state management with DevTools support.
+- Dashboard with application statistics and application records.
+- Add Application form using React Hook Form and Zod.
+- Client-side form validation and inline error messages.
+- Responsive UI using Tailwind CSS v4.
+- Reusable UI components and shadcn UI components.
+- Light/dark theme support.
+- Toast notifications using Sonner.
+- Applications data table using TanStack Table v8.
+- Column sorting and company-name search.
+- Pagination with 10 applications per page and manual page navigation.
+- Individual row selection and current-page select-all.
+- Partial-selection (indeterminate) checkbox state.
+- Selection retained while navigating between pages.
+- CSV export for all displayed data, filtered data, or selected rows.
 
 ---
 
@@ -85,24 +97,30 @@ The project follows a day-by-day development approach, covering backend developm
 | Category | Technologies |
 |---|---|
 | Backend | Python, Flask |
-| Frontend | React 18, JavaScript |
+| Frontend | React, JavaScript |
 | Build Tool | Vite |
 | Routing | React Router DOM |
-| Form Management | React Hook Form |
+| API Client | Axios |
+| State Management | Zustand |
+| Data Table | TanStack Table v8 |
+| UI Styling | Tailwind CSS v4 |
+| UI Components | shadcn UI, Base UI |
+| Forms | React Hook Form |
 | Validation | Zod |
+| Notifications | Sonner |
+| Theme Management | next-themes |
 | Database | PostgreSQL |
-| Cache | Redis |
+| Cache and Message Broker | Redis |
 | Authentication | JWT |
 | Background Tasks | Celery |
 | Task Monitoring | Flower |
-| API Testing | Postman |
-| Automated Testing | Pytest |
-| Performance Testing | Locust |
+| API Testing | Swagger / OpenAPI |
+| Automated Backend Testing | Pytest |
 | Integration Testing | Testcontainers |
+| Performance Testing | Locust |
 | Containerization | Docker, Docker Compose |
-| API Documentation | OpenAPI, Swagger |
 | Version Control | Git, GitHub |
-| Code Quality | ESLint, Prettier |
+| Frontend Code Quality | ESLint |
 
 ---
 
@@ -129,12 +147,14 @@ The project follows a day-by-day development approach, covering backend developm
 
 - Integrated the Adzuna Job Search API.
 - Implemented job search functionality.
-- Added query and location-based job searches.
+- Added query- and location-based job searches.
 - Implemented Redis caching with a 30-minute TTL.
 
 Example:
 
-`GET /api/jobs/search?q=python&location=chennai`
+```http
+GET /api/jobs/search?q=python&location=chennai
+```
 
 #### Day 10: Email Notifications
 
@@ -144,7 +164,7 @@ Example:
 
 #### Day 11: CSV Export
 
-- Implemented CSV export functionality.
+- Implemented backend CSV export functionality.
 - Added application data export.
 - Expanded backend test coverage.
 
@@ -152,7 +172,7 @@ Example:
 
 - Implemented application analytics.
 - Added application status history.
-- Created database migration for tracking status changes.
+- Created a database migration for tracking status changes.
 - Added database support for analytics.
 
 #### Day 13: Admin Functionality
@@ -220,15 +240,8 @@ Performance observations:
 - Used Python 3.12 slim as the base image.
 - Configured Gunicorn.
 - Configured non-root container execution.
-- Created Docker Compose services for:
-  - PostgreSQL
-  - Redis
-  - Flask Web Application
-  - Celery Worker
-  - Celery Beat
-  - Flower
-- Added `.env.example`.
-- Added `.dockerignore`.
+- Created Docker Compose services for PostgreSQL, Redis, Flask Web Application, Celery Worker, Celery Beat, and Flower.
+- Added `.env.example` and `.dockerignore`.
 - Verified container health and Celery connectivity.
 
 #### Day 20: Integration and Load Testing
@@ -241,18 +254,14 @@ Performance observations:
 - Generated OpenAPI documentation.
 - Performed API load testing and reviewed performance reports.
 
-### Frontend Development — Days 21 to 23
+### Frontend Development — Days 21 to 28
 
 #### Day 21: React Application Setup
 
-- Initialized React 18 using Vite.
+- Initialized the React application using Vite.
 - Installed React Router DOM.
 - Configured application routing.
-- Created initial pages:
-  - Home
-  - Login
-  - Dashboard
-  - Applications
+- Created initial pages: Home, Login, Dashboard, and Applications.
 - Configured ESLint and Prettier.
 - Created the frontend project structure.
 
@@ -260,8 +269,7 @@ Performance observations:
 
 - Developed reusable React components.
 - Created Button, Input, Card, and Badge components.
-- Implemented StatusBadge.
-- Implemented ApplicationCard.
+- Implemented StatusBadge and ApplicationCard.
 - Created a components demonstration page.
 - Added PropTypes.
 - Practiced React `useState` and `useEffect`.
@@ -274,26 +282,93 @@ Performance observations:
 - Implemented Zod schema validation.
 - Integrated Zod with React Hook Form using `zodResolver`.
 - Created the Add Application form.
-- Added fields for:
-  - Company name
-  - Job role
-  - Application status
-  - Application date
-  - Notes
+- Added fields for company name, job role, application status, application date, and notes.
 - Implemented inline validation errors.
 - Added client-side validation before API submission.
-- Integrated the login API.
-- Integrated the application creation API.
-- Configured Vite API proxy.
+- Integrated the login API and application creation API.
+- Configured the Vite API proxy.
 - Tested successful login and application creation.
 
-**Day 23 validation results:**
+#### Day 24: Axios API Integration and Dashboard Data
 
-- ESLint: Passed
-- Vite production build: Passed
-- Login API: Tested successfully
-- Add Application API: Tested successfully
-- GitHub commit: `08c3b91`
+- Configured an Axios API instance with a base URL.
+- Added a JWT request interceptor to attach the access token.
+- Added a response interceptor to handle unauthorized responses.
+- Created and integrated authentication and application hooks.
+- Added loading and error states.
+- Implemented optimistic application-status updates.
+- Connected the Dashboard to the Flask backend.
+- Displayed real application data from the API.
+- Verified ESLint and the production build.
+
+#### Day 25: Frontend Authentication Flow
+
+- Implemented the frontend login flow using the backend login API.
+- Added authentication context and a reusable authentication hook.
+- Managed access token, refresh token, and user session data using session storage.
+- Restored the session when the application is refreshed.
+- Integrated token refresh handling.
+- Added protected-route handling for authenticated pages.
+- Implemented logout functionality.
+- Connected the logout action to the backend token-revocation endpoint.
+- Cleared the client-side session and redirected the user to the login page.
+
+#### Day 26: Zustand State Management
+
+- Installed and integrated Zustand.
+- Created a centralized application store.
+- Managed application records, loading state, and error state.
+- Added application fetching and creation actions.
+- Implemented application-status updates with optimistic update and rollback handling.
+- Added status filtering and pagination state.
+- Added selectors for filtered applications, paginated applications, and total pages.
+- Integrated the store with the Dashboard and Application form.
+- Added Zustand DevTools support.
+
+#### Day 27: Tailwind CSS and shadcn UI
+
+- Integrated Tailwind CSS v4 with Vite.
+- Added and configured shadcn UI components using the Base UI approach.
+- Added Dialog, Table, Select, Sonner, and Button UI components.
+- Integrated `next-themes` for light and dark theme support.
+- Added a theme toggle.
+- Rebuilt the Dashboard with responsive styling.
+- Added summary cards and an Add Application dialog.
+- Implemented Grid and Table view switching.
+- Added application filters and pagination.
+- Integrated toast notifications.
+- Improved the Application form and Application card UI.
+- Tested application creation, status updates, view switching, filtering, and mobile responsiveness.
+
+#### Day 28: TanStack Table and CSV Export
+
+- Installed and integrated TanStack Table v8.
+- Implemented an applications data table.
+- Added column sorting, including Applied Date sorting.
+- Added global company-name search.
+- Implemented client-side pagination with 10 applications per page.
+- Added manual page-number navigation.
+- Implemented individual row selection.
+- Added a header checkbox to select or deselect all rows on the current page.
+- Added the indeterminate checkbox state for partial selection.
+- Preserved selected rows while navigating between pages.
+- Displayed the selected-row count.
+- Implemented CSV export for all records, filtered records, and selected records.
+- Verified CSV downloads and checked exported data in Excel.
+
+**Day 28 validation results:**
+
+| Check | Result |
+|---|---|
+| Vite production build | Passed |
+| ESLint errors | 0 |
+| ESLint warning | 1 non-blocking React Compiler compatibility warning for TanStack Table's `useReactTable()` API |
+| Company search | Tested |
+| Column sorting | Tested |
+| Pagination and manual navigation | Tested |
+| Individual and page-level row selection | Tested |
+| Partial and multi-page selection | Tested |
+| Full, filtered, and selected-row CSV export | Tested |
 
 ---
 
@@ -302,29 +377,30 @@ Performance observations:
 The application uses a frontend-backend architecture.
 
 ```text
-                 React Frontend
-                      |
-                 Vite Dev Server
-                      |
-                 API Requests
-                      |
-                 Flask Backend
-                      |
-          +-----------+-----------+
-          |           |           |
-      PostgreSQL    Redis      Celery
-          |           |           |
-      App Data      Cache     Background
-                              Tasks
-                                  |
-                                Flower
+                   React Frontend
+                         |
+                    Vite Dev Server
+                         |
+                    Axios API Client
+                         |
+                    Flask Backend
+                         |
+             +-----------+-----------+
+             |           |           |
+         PostgreSQL    Redis       Celery
+             |           |           |
+         App Data      Cache     Background
+                                    Tasks
+                                      |
+                                    Flower
 ```
 
 ### Architecture Components
 
 **React Frontend**
-- Handles user interface and navigation.
-- Manages forms and validation.
+- Handles the user interface and navigation.
+- Manages authentication, forms, validation, and application state.
+- Displays application records and analytics.
 - Communicates with backend APIs.
 
 **Flask Backend**
@@ -364,27 +440,18 @@ Job-Application-Tracker/
 │   │   ├── components/
 │   │   │   ├── applications/
 │   │   │   │   └── ApplicationForm.jsx
-│   │   │   ├── Button.jsx
-│   │   │   ├── Input.jsx
-│   │   │   ├── Card.jsx
-│   │   │   └── Badge.jsx
-│   │   │
+│   │   │   └── ui/
+│   │   ├── hooks/
 │   │   ├── pages/
 │   │   │   ├── Home.jsx
 │   │   │   ├── Login.jsx
 │   │   │   ├── Dashboard.jsx
 │   │   │   └── Applications.jsx
-│   │   │
 │   │   ├── schemas/
-│   │   │   └── applicationSchema.js
-│   │   │
 │   │   ├── services/
-│   │   │   ├── authService.js
-│   │   │   └── applicationService.js
-│   │   │
+│   │   ├── store/
 │   │   ├── App.jsx
-│   │   └── App.css
-│   │
+│   │   └── index.css
 │   ├── package.json
 │   └── vite.config.js
 │
@@ -414,8 +481,8 @@ Install the following tools:
 - Node.js and npm
 - Docker Desktop
 - Git
-- PostgreSQL (optional for local development because Docker Compose provides the database)
 - VS Code
+- PostgreSQL (optional for local development because Docker Compose provides the database)
 
 ### 1. Clone the Repository
 
@@ -471,7 +538,7 @@ Install dependencies:
 npm install
 ```
 
-Return to the root directory when required:
+Return to the project root when required:
 
 ```powershell
 cd ..
@@ -578,7 +645,7 @@ $env:RUN_POSTGRES_INTEGRATION="1"
 pytest -v
 ```
 
-### Frontend Testing
+### Frontend Quality Checks
 
 Navigate to the frontend:
 
@@ -602,7 +669,7 @@ npm run build
 
 The project uses Locust for API load testing.
 
-Run:
+Run from the project root:
 
 ```powershell
 locust -f locustfile.py
@@ -612,7 +679,7 @@ The Locust web interface is generally available at:
 
 `http://localhost:8089`
 
-Configure the test credentials using environment variables. Never place real passwords directly in the Locust source code.
+Configure test credentials using environment variables. Never place real passwords directly in the Locust source code.
 
 ---
 
@@ -638,19 +705,14 @@ Never upload passwords, JWT tokens, secret keys, or production credentials to Gi
 
 ## Future Enhancements
 
-Planned improvements for future development:
+Potential future improvements:
 
-- Complete frontend dashboard integration.
-- Display job application records dynamically.
-- Implement application update and delete forms.
-- Add protected frontend routes.
-- Implement authentication state management.
-- Add dashboard analytics charts.
-- Improve responsive UI design.
 - Add frontend automated testing.
-- Add CI/CD improvements.
+- Add dashboard analytics charts and richer visualizations.
+- Improve CI/CD workflows.
 - Prepare production deployment.
 - Improve application monitoring and logging.
+- Continue accessibility and performance improvements.
 
 ---
 
