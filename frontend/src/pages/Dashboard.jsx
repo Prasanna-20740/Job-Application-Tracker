@@ -1,7 +1,18 @@
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  LayoutGrid,
+  List,
+  Plus,
+  RefreshCw,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import { toast } from 'sonner';
 
 import {
   useApplicationStore,
@@ -9,6 +20,35 @@ import {
   selectPaginatedApplications,
   selectTotalPages,
 } from '../store/applicationStore';
+
+import ApplicationCard from "../components/applications/ApplicationCard";
+import ApplicationForm from "../components/applications/ApplicationForm";
+
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const STATUSES = [
   'APPLIED',
@@ -18,8 +58,11 @@ const STATUSES = [
   'REJECTED',
 ];
 
-export default function Dashboard() {
+function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('grid');
 
   // Zustand selectors
   const applications = useApplicationStore(
@@ -59,7 +102,7 @@ export default function Dashboard() {
     fetchApplications();
   }, [fetchApplications]);
 
-  // Read URL parameters and update Zustand
+  // Sync URL parameters with Zustand
   const urlQuery = searchParams.toString();
 
   useEffect(() => {
@@ -89,155 +132,365 @@ export default function Dashboard() {
     setCurrentPage,
   ]);
 
-  // Update URL when status filter changes
-  const handleStatusChange = (status) => {
-    setStatusFilter(status);
-
+  // Update URL when filter or page changes
+  function updateURL(status, page) {
     const params = new URLSearchParams();
 
     if (status !== 'ALL') {
       params.set('status', status);
     }
 
-    setSearchParams(params);
-  };
-
-  // Update URL when pagination changes
-  const handlePageChange = (page) => {
-    const safePage = Math.max(1, Math.min(page, totalPages));
-
-    setCurrentPage(safePage);
-
-    const params = new URLSearchParams();
-
-    if (filters.status !== 'ALL') {
-      params.set('status', filters.status);
-    }
-
-    if (safePage > 1) {
-      params.set('page', String(safePage));
+    if (page > 1) {
+      params.set('page', String(page));
     }
 
     setSearchParams(params);
-  };
-
-  if (loading) {
-    return (
-      <main>
-        <h1>Dashboard</h1>
-        <p>Loading applications...</p>
-      </main>
-    );
   }
 
+  function handleFilterChange(status) {
+    setStatusFilter(status);
+    setCurrentPage(1);
+    updateURL(status, 1);
+  }
+
+  function handlePageChange(page) {
+    setCurrentPage(page);
+    updateURL(filters.status, page);
+  }
+
+  // Update application status
+  async function handleStatusChange(applicationId, newStatus) {
+    const success = await updateStatus(applicationId, newStatus);
+
+    if (success) {
+      toast.success('Application status updated successfully');
+    } else {
+      toast.error('Failed to update application status');
+    }
+  }
+
+  // Handle successful application creation
+  function handleApplicationAdded() {
+    setDialogOpen(false);
+    setCurrentPage(1);
+    updateURL(filters.status, 1);
+    toast.success('Application added successfully');
+  }
+
+  // Summary statistics
+  const totalApplications = filteredApplications.length;
+  const interviewCount = filteredApplications.filter(
+    (app) => app.status === 'INTERVIEW',
+  ).length;
+  const offerCount = filteredApplications.filter(
+    (app) => app.status === 'OFFER',
+  ).length;
+
   return (
-    <main>
-      <h1>Dashboard</h1>
+    <div className="space-y-8">
 
-      {error && (
-        <div role="alert">
-          <p>{error}</p>
-          <button type="button" onClick={fetchApplications}>
-            Retry
-          </button>
+      {/* Dashboard Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            Dashboard
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Track and manage your job applications in one place.
+          </p>
         </div>
-      )}
 
-      <h2>My Applications</h2>
-
-      {/* Status filter */}
-      <div className="application-filters">
-        <label htmlFor="status-filter">Filter by Status:</label>
-
-        <select
-          id="status-filter"
-          value={filters.status}
-          onChange={(event) => handleStatusChange(event.target.value)}
-        >
-          <option value="ALL">All Applications</option>
-
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {status.replaceAll('_', ' ')}
-            </option>
-          ))}
-        </select>
+        <Button onClick={() => setDialogOpen(true)}>
+          <Plus className="mr-2 size-4" />
+          Add Application
+        </Button>
       </div>
 
-      {/* Application list */}
-      {filteredApplications.length === 0 && !error ? (
-        <p>No applications found.</p>
-      ) : (
-        <>
-          <table>
-            <thead>
-              <tr>
-                <th>Company</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Applied Date</th>
-              </tr>
-            </thead>
+      {/* Add Application Dialog */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Add New Application</DialogTitle>
+            <DialogDescription>
+              Enter the details of your job application.
+            </DialogDescription>
+          </DialogHeader>
 
-            <tbody>
-              {applications.map((application) => (
-                <tr key={application.id}>
-                  <td>{application.company}</td>
-                  <td>{application.role}</td>
+          <ApplicationForm onSuccess={handleApplicationAdded} />
+        </DialogContent>
+      </Dialog>
 
-                  <td>
-                    <select
-                      value={application.status}
-                      onChange={(event) =>
-                        updateStatus(
-                          application.id,
-                          event.target.value,
-                        )
-                      }
-                      aria-label={`Status for ${application.company}`}
-                    >
-                      {STATUSES.map((status) => (
-                        <option key={status} value={status}>
-                          {status.replaceAll('_', ' ')}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 
-                  <td>{application.applied_date || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {/* Pagination */}
-          <div className="pagination">
-            <button
-              type="button"
-              disabled={pagination.currentPage <= 1}
-              onClick={() =>
-                handlePageChange(pagination.currentPage - 1)
-              }
-            >
-              Previous
-            </button>
-
-            <span>
-              Page {pagination.currentPage} of {totalPages}
-            </span>
-
-            <button
-              type="button"
-              disabled={pagination.currentPage >= totalPages}
-              onClick={() =>
-                handlePageChange(pagination.currentPage + 1)
-              }
-            >
-              Next
-            </button>
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-muted-foreground">
+              Total Applications
+            </p>
+            <BriefcaseBusiness className="size-5 text-primary" />
           </div>
-        </>
-      )}
-    </main>
+          <p className="mt-3 text-3xl font-bold text-foreground">
+            {totalApplications}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Applications matching your filter
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-muted-foreground">
+              Interviews
+            </p>
+            <Users className="size-5 text-yellow-500" />
+          </div>
+          <p className="mt-3 text-3xl font-bold text-foreground">
+            {interviewCount}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Interview stage applications
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-border bg-card p-5 shadow-sm sm:col-span-2 lg:col-span-1">
+          <div className="flex items-center justify-between">
+            <p className="text-sm font-medium text-muted-foreground">
+              Offers
+            </p>
+            <Trophy className="size-5 text-green-500" />
+          </div>
+          <p className="mt-3 text-3xl font-bold text-foreground">
+            {offerCount}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Job offers received
+          </p>
+        </div>
+
+      </div>
+
+      {/* Applications Section */}
+      <section className="space-y-5">
+
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-foreground">
+              Your Applications
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your applications and track their progress.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+
+            {/* Status Filter */}
+            <Select
+              value={filters.status}
+              onValueChange={handleFilterChange}
+            >
+              <SelectTrigger className="w-[170px]">
+                <SelectValue placeholder="Filter status" />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem value="ALL">All Applications</SelectItem>
+                {STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {status.replaceAll('_', ' ')}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Grid / Table Toggle */}
+            <Button
+              type="button"
+              variant={viewMode === 'grid' ? 'default' : 'outline'}
+              size="icon"
+              aria-label="Grid view"
+              onClick={() => setViewMode('grid')}
+            >
+              <LayoutGrid className="size-4" />
+            </Button>
+
+            <Button
+              type="button"
+              variant={viewMode === 'table' ? 'default' : 'outline'}
+              size="icon"
+              aria-label="Table view"
+              onClick={() => setViewMode('table')}
+            >
+              <List className="size-4" />
+            </Button>
+
+          </div>
+        </div>
+
+        {/* Loading State */}
+        {loading && (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="h-64 animate-pulse rounded-xl border border-border bg-muted"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Error State */}
+        {!loading && error && (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+            <p className="font-medium text-destructive">
+              Failed to load applications
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground">
+              {error}
+            </p>
+            <Button
+              variant="outline"
+              className="mt-4"
+              onClick={() => fetchApplications()}
+            >
+              <RefreshCw className="mr-2 size-4" />
+              Try Again
+            </Button>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!loading && !error && filteredApplications.length === 0 && (
+          <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+            <CalendarDays className="mx-auto size-10 text-muted-foreground" />
+            <h3 className="mt-4 text-lg font-semibold text-foreground">
+              No applications found
+            </h3>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Add your first job application to get started.
+            </p>
+            <Button
+              className="mt-5"
+              onClick={() => setDialogOpen(true)}
+            >
+              <Plus className="mr-2 size-4" />
+              Add Application
+            </Button>
+          </div>
+        )}
+
+        {/* Grid View */}
+        {!loading &&
+          !error &&
+          filteredApplications.length > 0 &&
+          viewMode === 'grid' && (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {applications.map((application) => (
+                <ApplicationCard
+                  key={application.id}
+                  application={application}
+                  onStatusChange={(newStatus) =>
+                    handleStatusChange(application.id, newStatus)
+                  }
+                />
+              ))}
+            </div>
+          )}
+
+        {/* Table View */}
+        {!loading &&
+          !error &&
+          filteredApplications.length > 0 &&
+          viewMode === 'table' && (
+            <div className="overflow-hidden rounded-xl border border-border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Company</TableHead>
+                    <TableHead>Role</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Applied Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
+                  {applications.map((application) => (
+                    <TableRow key={application.id}>
+                      <TableCell className="font-medium">
+                        {application.company}
+                      </TableCell>
+
+                      <TableCell>{application.role}</TableCell>
+
+                      <TableCell>
+                        <Select
+                          value={application.status}
+                          onValueChange={(newStatus) =>
+                            handleStatusChange(application.id, newStatus)
+                          }
+                        >
+                          <SelectTrigger className="w-[160px]">
+                            <SelectValue />
+                          </SelectTrigger>
+
+                          <SelectContent>
+                            {STATUSES.map((status) => (
+                              <SelectItem key={status} value={status}>
+                                {status.replaceAll('_', ' ')}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+
+                      <TableCell>
+                        {application.applied_date || '—'}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+
+      </section>
+
+      {/* Pagination */}
+      {!loading &&
+        !error &&
+        filteredApplications.length > 0 && (
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-5 sm:flex-row">
+            <p className="text-sm text-muted-foreground">
+              Page {pagination.currentPage} of {totalPages}
+            </p>
+
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                disabled={pagination.currentPage <= 1}
+                onClick={() =>
+                  handlePageChange(pagination.currentPage - 1)
+                }
+              >
+                Previous
+              </Button>
+
+              <Button
+                variant="outline"
+                disabled={pagination.currentPage >= totalPages}
+                onClick={() =>
+                  handlePageChange(pagination.currentPage + 1)
+                }
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
+
+    </div>
   );
 }
+
+export default Dashboard;

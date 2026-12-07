@@ -93,6 +93,7 @@ export const useApplicationStore = create(
         }
       },
 
+      
       // Update application status
       updateStatus: async (applicationId, newStatus) => {
         const previousApplications = get().applications;
@@ -115,15 +116,24 @@ export const useApplicationStore = create(
           await updateApplication(applicationId, {
             status: newStatus,
           });
+
+          return true;
         } catch (error) {
-          set({
-            applications: previousApplications,
-            error:
-              error.response?.data?.error ||
-              'Failed to update application status',
-          });
+          set(
+            {
+              applications: previousApplications,
+              error:
+                error.response?.data?.error ||
+                'Failed to update application status',
+            },
+            false,
+            'applications/updateStatusError',
+          );
+
+          return false;
         }
       },
+
 
       // Change status filter
       setStatusFilter: (status) => {
