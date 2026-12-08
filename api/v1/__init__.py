@@ -20,7 +20,7 @@ def add_deprecation_header(response):
 
 
 # GET all applications - API v1
-@v1_bp.get("/applications")
+@v1_bp.get("/applications", security=[{"BearerAuth": []}])
 @jwt_required()
 def get_applications_v1():
     from app import db, JobApplication, ApplicationStatus

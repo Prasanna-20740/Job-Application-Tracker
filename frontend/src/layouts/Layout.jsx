@@ -1,72 +1,323 @@
-import { Link, Outlet, useNavigate } from 'react-router-dom';
+
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  BarChart3,
+  Briefcase,
+  Home,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Shapes,
+  X,
+} from 'lucide-react';
+
 import useAuth from '../hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Button } from '@/components/ui/button';
 import { Toaster } from '@/components/ui/sonner';
 
+// JobTrack Logo Image
+import jobTrackLogo from '@/assets/JobTrack_Logo_Square.png';
+
+const NAV_ITEMS = [
+  { to: '/', label: 'Home', icon: Home, end: true },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/applications', label: 'Applications', icon: Briefcase },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/components-demo', label: 'Components Demo', icon: Shapes },
+];
+
+// JobTrack Logo
+function LogoMark() {
+  return (
+    <img
+      src={jobTrackLogo}
+      alt="JobTrack Logo"
+      className="h-11 w-11 shrink-0 object-contain drop-shadow-md"
+    />
+  );
+}
+
+/**
+ * variant="aside"  -> tablet: icon-only, desktop: full
+ * variant="drawer" -> mobile drawer: always full
+ */
+function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
+  const isDrawer = variant === 'drawer';
+
+  const showText = isDrawer ? 'block' : 'hidden lg:block';
+
+  const itemLayout = isDrawer
+    ? 'justify-start gap-3 px-4'
+    : 'justify-center gap-0 px-0 lg:justify-start lg:gap-3 lg:px-4';
+
+  return (
+    <div className="flex h-full flex-col bg-[#13203B] text-white">
+
+      {/* Brand */}
+      <div
+        className={`flex h-20 shrink-0 items-center ${
+          isDrawer ? 'px-6' : 'justify-center px-0 lg:justify-start lg:px-6'
+        }`}
+      >
+        <NavLink to="/" onClick={onNavigate} className="flex items-center gap-3">
+          <LogoMark />
+
+          <span className={`${showText} text-2xl font-extrabold tracking-tight`}>
+            JobTrack
+          </span>
+        </NavLink>
+      </div>
+
+      {/* Navigation */}
+      <nav
+        className={`flex-1 space-y-1.5 overflow-y-auto py-4 ${
+          isDrawer ? 'px-4' : 'px-3 lg:px-4'
+        }`}
+      >
+        <p
+          className={`${showText} mb-2 px-3 text-xs font-semibold uppercase tracking-widest text-white/40`}
+        >
+          Menu
+        </p>
+
+        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            title={label}
+            aria-label={label}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              [
+                'flex items-center rounded-2xl py-3 text-sm font-semibold transition-all',
+                itemLayout,
+                isActive
+                  ? 'bg-[#FFC845] text-[#13203B] shadow-md shadow-black/20'
+                  : 'text-white/70 hover:bg-white/10 hover:text-white',
+              ].join(' ')
+            }
+          >
+            <Icon className="h-5 w-5 shrink-0" />
+            <span className={`${showText} truncate`}>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Bottom Section */}
+      <div className={`shrink-0 ${isDrawer ? 'p-4' : 'p-3 lg:p-4'}`}>
+
+        {/* Full card: drawer and desktop */}
+        <div
+          className={`${
+            isDrawer ? 'block' : 'hidden lg:block'
+          } rounded-2xl bg-white/5 p-4 ring-1 ring-white/10`}
+        >
+          <p className="text-sm font-semibold">Keep going!</p>
+
+          <p className="mt-1 text-xs leading-relaxed text-white/60">
+            Follow every application from first click to offer.
+          </p>
+
+          <button
+            type="button"
+            onClick={onLogout}
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#FFC845] px-4 py-2.5 text-sm font-bold text-[#13203B] transition-opacity hover:opacity-90"
+          >
+            <LogOut className="h-4 w-4" />
+            Logout
+          </button>
+        </div>
+
+        {/* Icon-only logout: tablet */}
+        {!isDrawer && (
+          <button
+            type="button"
+            onClick={onLogout}
+            title="Logout"
+            aria-label="Logout"
+            className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FFC845] text-[#13203B] transition-opacity hover:opacity-90 lg:hidden"
+          >
+            <LogOut className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function Layout() {
   const { logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const currentPage =
+    NAV_ITEMS.find((item) =>
+      item.end
+        ? location.pathname === item.to
+        : location.pathname.startsWith(item.to)
+    )?.label ?? 'JobTrack';
 
   async function handleLogout() {
     try {
       await logout();
     } finally {
+      setDrawerOpen(false);
       navigate('/login', { replace: true });
     }
   }
 
-  const navLinkClass =
-    'rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground';
+  // Close drawer when route changes
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  // Close drawer when screen becomes tablet/desktop
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+
+    const onChange = (e) => e.matches && setDrawerOpen(false);
+
+    mq.addEventListener('change', onChange);
+
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Escape key + body scroll lock
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+
+    const onKeyDown = (e) =>
+      e.key === 'Escape' && setDrawerOpen(false);
+
+    document.addEventListener('keydown', onKeyDown);
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [drawerOpen]);
 
   return (
-    <div className="flex min-h-screen w-full flex-col bg-background text-foreground">
+    <div className="min-h-dvh w-full overflow-x-hidden bg-background text-foreground">
+
       <Toaster position="top-right" richColors closeButton />
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <h2 className="text-xl font-bold tracking-tight">
-            Job Application Tracker
-          </h2>
 
-          <nav className="flex flex-wrap items-center gap-2">
-            <Link to="/" className={navLinkClass}>
-              Home
-            </Link>
+      {/* Tablet + Desktop Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-20 md:block lg:w-72">
+        <SidebarContent
+          variant="aside"
+          onLogout={handleLogout}
+        />
+      </aside>
 
-            <Link to="/dashboard" className={navLinkClass}>
-              Dashboard
-            </Link>
+      {/* Mobile Drawer */}
+      <div
+        className={`fixed inset-0 z-50 md:hidden ${
+          drawerOpen
+            ? 'pointer-events-auto'
+            : 'pointer-events-none'
+        }`}
+        aria-hidden={!drawerOpen}
+      >
+        <div
+          onClick={() => setDrawerOpen(false)}
+          className={`absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity duration-300 ${
+            drawerOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
 
-            <Link to="/applications" className={navLinkClass}>
-              Applications
-            </Link>
+        <div
+          className={`absolute inset-y-0 left-0 h-dvh w-[82%] max-w-xs shadow-2xl transition-transform duration-300 ease-out ${
+            drawerOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
+        >
+          <button
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setDrawerOpen(false)}
+            className="absolute right-3 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20"
+          >
+            <X className="h-5 w-5" />
+          </button>
 
-            <Link to="/components-demo" className={navLinkClass}>
-              Components Demo
-            </Link>
-
-            <ThemeToggle />
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-            >
-              Logout
-            </Button>
-          </nav>
+          <SidebarContent
+            variant="drawer"
+            onNavigate={() => setDrawerOpen(false)}
+            onLogout={handleLogout}
+          />
         </div>
-      </header>
+      </div>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-        <Outlet />
-      </main>
+      {/* Content Column */}
+      <div className="flex min-h-dvh min-w-0 flex-col md:pl-20 lg:pl-72">
 
-      <footer className="border-t border-border py-4 text-center text-sm text-muted-foreground">
-        Job Application Tracker © 2026
-      </footer>
+        {/* Top Bar */}
+        <header className="sticky top-0 z-20 border-b border-border bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+
+          <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 md:h-20 lg:px-10">
+
+            {/* Mobile: Hamburger + Logo */}
+            <div className="flex min-w-0 items-center gap-3 md:hidden">
+
+              <button
+                type="button"
+                aria-label="Open menu"
+                aria-expanded={drawerOpen}
+                onClick={() => setDrawerOpen(true)}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-card transition-colors hover:bg-[#FFC845]/20"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+
+              <NavLink to="/" className="flex min-w-0 items-center gap-2">
+                <LogoMark />
+
+                <span className="truncate text-xl font-extrabold tracking-tight">
+                  JobTrack
+                </span>
+              </NavLink>
+            </div>
+
+            {/* Tablet + Desktop: Current Page */}
+            <div className="hidden min-w-0 md:block">
+              <p className="text-sm text-muted-foreground">
+                You are in
+              </p>
+
+              <h2 className="truncate text-xl font-bold tracking-tight">
+                {currentPage}
+              </h2>
+            </div>
+
+            {/* Theme Toggle */}
+            <div className="shrink-0">
+              <ThemeToggle />
+            </div>
+          </div>
+
+          <div className="h-0.5 w-full bg-gradient-to-r from-[#FFC845] via-[#FFC845]/40 to-transparent" />
+        </header>
+
+        {/* Main Content */}
+        <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+          <div className="mx-auto w-full max-w-6xl">
+            <Outlet />
+          </div>
+        </main>
+
+        {/* Footer */}
+        <footer className="border-t border-border px-4 py-5 text-center text-sm text-muted-foreground sm:px-6 lg:px-10">
+          © 2026 JobTrack. All rights reserved.
+        </footer>
+
+      </div>
     </div>
   );
 }

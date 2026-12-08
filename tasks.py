@@ -190,3 +190,30 @@ def send_stale_application_alerts(self):
         "sent": sent_count,
         "failed": failed_count
     }
+@celery.task(name="tasks.send_test_email")
+def send_test_email(recipient):
+    """Send one test email through Celery to a specified recipient."""
+
+    message = Message(
+        subject="Celery + Mailtrap Test Email",
+        recipients=[recipient],
+        body=(
+            "Hello!\n\n"
+            "This is a test email sent successfully through "
+            "Celery and Flask-Mail.\n\n"
+            "Redis: Task Broker\n"
+            "Celery: Background Task Worker\n"
+            "Mailtrap: Email Testing SMTP\n\n"
+            "Regards,\n"
+            "Job Application Tracker"
+        )
+    )
+
+    mail.send(message)
+
+    logger.info("Test email sent to %s", recipient)
+
+    return {
+        "status": "SUCCESS",
+        "recipient": recipient
+    }

@@ -13,7 +13,7 @@ v2_bp = APIBlueprint(
 
 
 # GET all applications - API v2
-@v2_bp.get("/applications")
+@v2_bp.get("/applications", security=[{"BearerAuth": []}])
 @jwt_required()
 def get_applications_v2():
     from app import JobApplication, ApplicationStatus

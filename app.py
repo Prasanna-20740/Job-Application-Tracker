@@ -1135,6 +1135,33 @@ class ApplicationCreate(BaseModel):
     applied_date: date | None = None
     notes: str | None = None
 
+class ApplicationUpdate(BaseModel):
+    company: str | None = None
+    role: str | None = None
+    status: str | None = None
+    applied_date: date | None = None
+    notes: str | None = None
+# --------------------------------------------------
+# Authentication Request Schemas
+# --------------------------------------------------
+
+class RegisterRequest(BaseModel):
+    username: str = Field(min_length=1)
+    email: str = Field(min_length=1)
+    password: str = Field(min_length=8)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(min_length=1)
+    password: str = Field(min_length=1)
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: str | None = None
+
+
+class UserPath(BaseModel):
+    user_id: int = Field(gt=0)
 # --------------------------------------------------
 # Create User API
 # --------------------------------------------------
@@ -2122,7 +2149,40 @@ def application_analytics():
             max(weekday_counts, key=weekday_counts.get)
             if total_applications > 0 else None
         )
+                # 3.5 Weekly application counts
+        if db.session.get_bind().dialect.name == "sqlite":
+            week_key = db.func.strftime(
+                "%Y-%W",
+                JobApplication.applied_date
+            )
+        else:
+            week_key = db.func.to_char(
+                db.func.date_trunc(
+                    "week",
+                    JobApplication.applied_date
+                ),
+                "YYYY-MM-DD"
+            )
 
+        weekly_rows = (
+            db.session.query(
+                week_key,
+                db.func.count(JobApplication.id)
+            )
+            .filter(JobApplication.user_id == current_user_id)
+            .group_by(week_key)
+            .order_by(week_key)
+            .all()
+        )
+
+        weekly_application_counts = [
+            {
+                "week": str(week),
+                "count": count
+            }
+            for week, count in weekly_rows
+        ]
+        
         # 4. Build analytics response
         analytics_data = {
             "total_applications": total_applications,
@@ -2130,6 +2190,7 @@ def application_analytics():
             "average_days_per_status": average_days_per_status,
             "best_day_to_apply": best_day_to_apply,
             "weekday_application_counts": weekday_counts,
+            "weekly_application_counts": weekly_application_counts,
             "status_distribution": status_distribution
         }
 
@@ -2262,10 +2323,10 @@ def get_application(path: ApplicationPath):
     security=security
 )
 @jwt_required()
-def update_application(path: ApplicationPath):
+def update_application(path: ApplicationPath, body: ApplicationUpdate):
     application_id = path.application_id
 
-    data = request.get_json(silent=True)
+    data = body.model_dump(exclude_unset=True)
 
     try:
         if not isinstance(data, dict) or not data:

@@ -1,14 +1,22 @@
-
 import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { loginUser } from '../services/authService';
 import useAuth from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import './Login.css';
+
+/* One application's journey (sample data for the left panel) */
+const JOURNEY = [
+  { id: 'applied', title: 'Applied', detail: 'Resume sent to Zoho', state: 'done' },
+  { id: 'screening', title: 'Screening', detail: 'HR call completed', state: 'done' },
+  { id: 'interview', title: 'Interview', detail: 'Technical round on Friday', state: 'current' },
+  { id: 'offer', title: 'Offer', detail: 'Waiting for the result', state: 'upcoming' },
+];
 
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   const { login } = useAuth();
@@ -18,22 +26,20 @@ export default function Login() {
     event.preventDefault();
 
     setError('');
-    setSuccess('');
     setLoading(true);
 
     try {
       const data = await loginUser(email, password);
 
       login(data);
-      navigate('/dashboard');
-
-      setSuccess(data.message || 'Login successful!');
       setPassword('');
+      navigate('/dashboard');
     } catch (err) {
       setError(
         err.response?.data?.error ||
           err.response?.data?.message ||
-          err.message,
+          err.message ||
+          'Unable to sign in. Please try again.',
       );
     } finally {
       setLoading(false);
@@ -41,41 +47,118 @@ export default function Login() {
   }
 
   return (
-    <main>
-      <h1>Login</h1>
+    <main className="jt-page">
+      {/* ---------- HERO: BRAND + APPLICATION JOURNEY ---------- */}
+      <aside className="jt-hero">
+        <header className="jt-brand">
+          <span className="jt-brand-mark" aria-hidden="true">
+            J
+          </span>
+          <span className="jt-brand-name">JobTrack</span>
+        </header>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="Enter your email"
-            required
-          />
+        <div className="jt-hero-body">
+          <p className="jt-hero-title">
+            Follow every application from first click to offer.
+          </p>
+
+          <ol className="jt-journey" aria-hidden="true">
+            {JOURNEY.map((step) => (
+              <li
+                key={step.id}
+                className={`jt-step jt-step--${step.state}`}
+              >
+                <span className="jt-step-marker">
+                  {step.state === 'done' ? '✓' : ''}
+                </span>
+                <span className="jt-step-text">
+                  <strong>{step.title}</strong>
+                  <small>{step.detail}</small>
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <p className="jt-hero-note">Sample journey</p>
+        </div>
+      </aside>
+
+      {/* ---------- FORM ---------- */}
+      <section className="jt-form-side">
+        <div className="jt-form-wrap">
+          <div className="jt-intro">
+            <h1>Sign in</h1>
+            <p>Welcome back. Enter your details to continue.</p>
+          </div>
+
+          <form className="jt-form" onSubmit={handleSubmit}>
+            <div className="jt-field">
+              <label htmlFor="email">Email address</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                placeholder="you@example.com"
+                autoComplete="email"
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'login-error' : undefined}
+                required
+              />
+            </div>
+
+            <div className="jt-field">
+              <label htmlFor="password">Password</label>
+
+              <div className="jt-password">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? 'login-error' : undefined}
+                  required
+                />
+
+                <button
+                  type="button"
+                  className="jt-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-pressed={showPassword}
+                  aria-label={
+                    showPassword ? 'Hide password' : 'Show password'
+                  }
+                >
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <p id="login-error" className="jt-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button type="submit" className="jt-submit" disabled={loading}>
+              {loading && <span className="jt-spinner" aria-hidden="true" />}
+              {loading ? 'Signing in…' : 'Sign in'}
+            </button>
+          </form>
+
+          {/* Change "/register" to your actual sign-up route */}
+          <p className="jt-switch">
+            New to JobTrack? <Link to="/register">Create an account</Link>
+          </p>
         </div>
 
-        <div>
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Enter your password"
-            required
-          />
-        </div>
-
-        {error && <p role="alert">{error}</p>}
-        {success && <p role="status">{success}</p>}
-
-        <button type="submit" disabled={loading}>
-          {loading ? 'Logging in...' : 'Login'}
-        </button>
-      </form>
+        <footer className="jt-copyright">
+          © {new Date().getFullYear()} JobTrack
+        </footer>
+      </section>
     </main>
   );
 }

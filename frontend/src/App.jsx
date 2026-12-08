@@ -10,6 +10,7 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Applications from './pages/Applications';
+import Analytics from './pages/Analytics';
 import ComponentsDemo from './pages/ComponentsDemo';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
               <Route path="/" element={<Home />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/applications" element={<Applications />} />
+              <Route path="/analytics" element={<Analytics />} />
               <Route path="/components-demo" element={<ComponentsDemo />} />
             </Route>
           </Route>

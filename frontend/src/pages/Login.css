@@ -1,0 +1,648 @@
+@import url('https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap');
+
+/* =========================================================
+   JobTrack – Login (yellow journey panel + form)
+   Desktop : >= 1024px   side by side, vertical journey
+   Tablet  : 640–1023px  hero on top, horizontal journey, form below
+   Mobile  : < 640px     compact hero band, form below
+   ========================================================= */
+
+/* ---------- Tokens ---------- */
+.jt-page {
+  --ink: #14213d;
+  --ink-2: #46506a;
+  --ink-3: #747d94;
+  --surface: #ffffff;
+  --line: #dde1ea;
+
+  --sun: #ffcb47;
+  --sun-deep: #f5b82a;
+  --on-sun: #14213d;
+  --on-sun-soft: rgba(20, 33, 61, 0.74);
+
+  --danger: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-line: #fecdca;
+
+  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Epilogue', 'Figtree', system-ui, sans-serif;
+}
+
+/* ---------- Scoped reset ---------- */
+.jt-page,
+.jt-page *,
+.jt-page *::before,
+.jt-page *::after {
+  box-sizing: border-box;
+}
+
+.jt-page h1,
+.jt-page p,
+.jt-page ol {
+  margin: 0;
+  padding: 0;
+}
+
+.jt-page ol {
+  list-style: none;
+}
+
+/* ---------- Page ---------- */
+.jt-page {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* =========================================================
+   HERO (yellow panel)
+   ========================================================= */
+.jt-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  padding: clamp(28px, 4vw, 56px);
+  background: var(--sun);
+  color: var(--on-sun);
+}
+
+/* soft concentric rings for depth */
+.jt-hero::before,
+.jt-hero::after {
+  content: '';
+  position: absolute;
+  border: 2px solid rgba(20, 33, 61, 0.08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.jt-hero::before {
+  right: -180px;
+  bottom: -180px;
+  width: 480px;
+  height: 480px;
+}
+
+.jt-hero::after {
+  right: -280px;
+  bottom: -280px;
+  width: 680px;
+  height: 680px;
+}
+
+.jt-brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.jt-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--ink);
+  color: var(--sun);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.jt-brand-name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.jt-hero-body {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 440px;
+  margin: auto 0;
+  padding: 40px 0;
+}
+
+.jt-hero-title {
+  max-width: 16ch;
+  margin-bottom: 40px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.4rem + 1.8vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.jt-hero-note {
+  margin-top: 28px;
+  color: var(--on-sun-soft);
+  font-size: 0.85rem;
+}
+
+/* ---------- Journey: vertical (desktop) ---------- */
+.jt-step {
+  position: relative;
+  padding: 0 0 28px 54px;
+}
+
+.jt-step:last-child {
+  padding-bottom: 0;
+}
+
+.jt-step-marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* connector line to the next step */
+.jt-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 38px;
+  bottom: 4px;
+  left: 16px;
+  border-left: 2px solid var(--ink);
+}
+
+.jt-step--done .jt-step-marker {
+  background: var(--ink);
+  color: var(--sun);
+}
+
+.jt-step--current .jt-step-marker {
+  background: radial-gradient(circle, var(--ink) 0 5px, #fff 6px);
+  box-shadow: 0 0 0 5px rgba(20, 33, 61, 0.14);
+}
+
+.jt-step--upcoming .jt-step-marker {
+  border-style: dashed;
+  border-color: rgba(20, 33, 61, 0.5);
+}
+
+.jt-step--current:not(:last-child)::after,
+.jt-step--upcoming:not(:last-child)::after {
+  border-left-style: dashed;
+  border-left-color: rgba(20, 33, 61, 0.45);
+}
+
+.jt-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+}
+
+.jt-step-text strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.jt-step-text small {
+  color: var(--on-sun-soft);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+.jt-step--upcoming .jt-step-text strong {
+  color: var(--on-sun-soft);
+}
+
+/* =========================================================
+   FORM SIDE
+   ========================================================= */
+.jt-form-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(24px, 4vw, 44px) clamp(20px, 6vw, 80px);
+}
+
+.jt-form-wrap {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding: 32px 0;
+}
+
+.jt-intro {
+  margin-bottom: 30px;
+}
+
+.jt-intro h1 {
+  margin-bottom: 10px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.jt-intro p {
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.jt-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.jt-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jt-field label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.jt-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem; /* prevents iOS zoom on focus */
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.jt-field input::placeholder {
+  color: var(--ink-3);
+}
+
+.jt-field input:hover {
+  border-color: #c2c8d6;
+}
+
+.jt-field input:focus {
+  outline: none;
+  border-color: var(--ink);
+  box-shadow: 0 0 0 4px rgba(255, 203, 71, 0.55);
+}
+
+.jt-field input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.jt-field input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.14);
+}
+
+.jt-password {
+  position: relative;
+}
+
+.jt-password input {
+  padding-right: 72px;
+}
+
+.jt-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  height: 38px;
+  padding: 0 12px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.jt-password-toggle:hover {
+  background: #fff3cc;
+}
+
+.jt-password-toggle:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.jt-error {
+  padding: 12px 14px;
+  border: 1px solid var(--danger-line);
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.jt-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.jt-submit:hover:not(:disabled) {
+  background: #22345f;
+}
+
+.jt-submit:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.jt-submit:focus-visible {
+  outline: 3px solid var(--sun-deep);
+  outline-offset: 3px;
+}
+
+.jt-submit:disabled {
+  background: #7d869b;
+  cursor: not-allowed;
+}
+
+.jt-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: jt-spin 0.7s linear infinite;
+}
+
+@keyframes jt-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.jt-switch {
+  margin-top: 24px;
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.jt-switch a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--sun-deep);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
+}
+
+.jt-switch a:hover {
+  background: #fff3cc;
+}
+
+.jt-switch a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.jt-copyright {
+  color: var(--ink-3);
+  font-size: 0.8rem;
+}
+
+/* =========================================================
+   LARGE DESKTOP (>= 1440px)
+   ========================================================= */
+@media (min-width: 1440px) {
+  .jt-hero-body {
+    max-width: 480px;
+  }
+
+  .jt-form-wrap {
+    max-width: 420px;
+  }
+}
+
+/* =========================================================
+   SMALL LAPTOP (1024px – 1199px)
+   ========================================================= */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .jt-hero-title {
+    margin-bottom: 32px;
+  }
+
+  .jt-step {
+    padding-bottom: 22px;
+  }
+}
+
+/* =========================================================
+   TABLET & BELOW (<= 1023px)
+   Hero moves to the top, journey turns horizontal.
+   ========================================================= */
+@media (max-width: 1023px) {
+  .jt-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .jt-hero {
+    padding: clamp(24px, 5vw, 40px) clamp(20px, 6vw, 64px);
+  }
+
+  .jt-hero-body {
+    max-width: 680px;
+    margin: 0;
+    padding: 28px 0 0;
+  }
+
+  .jt-hero-title {
+    max-width: 24ch;
+    margin-bottom: 28px;
+    font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.2rem);
+  }
+
+  .jt-hero-note {
+    display: none;
+  }
+
+  /* horizontal journey */
+  .jt-journey {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .jt-step,
+  .jt-step:last-child {
+    padding: 0 10px 0 0;
+  }
+
+  .jt-step-marker {
+    position: static;
+  }
+
+  .jt-step-text {
+    padding-top: 0;
+    margin-top: 10px;
+  }
+
+  .jt-step:not(:last-child)::after,
+  .jt-step--current:not(:last-child)::after,
+  .jt-step--upcoming:not(:last-child)::after {
+    top: 16px;
+    right: 8px;
+    bottom: auto;
+    left: 42px;
+    border-left: 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .jt-step--current:not(:last-child)::after,
+  .jt-step--upcoming:not(:last-child)::after {
+    border-top-style: dashed;
+    border-top-color: rgba(20, 33, 61, 0.45);
+  }
+
+  .jt-form-side {
+    padding: 8px clamp(20px, 6vw, 64px) 24px;
+  }
+
+  .jt-form-wrap {
+    padding: 36px 0;
+  }
+}
+
+/* =========================================================
+   MOBILE (<= 639px) – compact hero band
+   ========================================================= */
+@media (max-width: 639px) {
+  .jt-hero {
+    padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+      24px max(20px, env(safe-area-inset-left));
+  }
+
+  .jt-hero-body {
+    padding-top: 20px;
+  }
+
+  .jt-hero-title {
+    margin-bottom: 20px;
+    font-size: 1.4rem;
+  }
+
+  .jt-step-marker {
+    width: 28px;
+    height: 28px;
+    font-size: 0.8rem;
+  }
+
+  .jt-step:not(:last-child)::after,
+  .jt-step--current:not(:last-child)::after,
+  .jt-step--upcoming:not(:last-child)::after {
+    top: 13px;
+    left: 36px;
+  }
+
+  .jt-step--current .jt-step-marker {
+    box-shadow: 0 0 0 4px rgba(20, 33, 61, 0.14);
+  }
+
+  .jt-step-text strong {
+    font-size: 0.8rem;
+  }
+
+  .jt-step-text small {
+    display: none;
+  }
+
+  .jt-form-side {
+    padding: 4px max(20px, env(safe-area-inset-right))
+      max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  }
+
+  .jt-form-wrap {
+    padding: 28px 0;
+  }
+
+  .jt-intro {
+    margin-bottom: 24px;
+  }
+}
+
+/* =========================================================
+   SMALL PHONES (<= 359px)
+   ========================================================= */
+@media (max-width: 359px) {
+  .jt-hero-title {
+    font-size: 1.2rem;
+  }
+
+  .jt-step-text strong {
+    font-size: 0.72rem;
+  }
+
+  .jt-intro h1 {
+    font-size: 1.75rem;
+  }
+}
+
+/* =========================================================
+   SHORT LANDSCAPE SCREENS
+   ========================================================= */
+@media (max-height: 520px) and (orientation: landscape) {
+  .jt-hero-body {
+    padding-top: 16px;
+  }
+
+  .jt-hero-title {
+    margin-bottom: 16px;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .jt-spinner {
+    animation-duration: 1.6s;
+  }
+
+  .jt-page * {
+    transition: none !important;
+  }
+}
