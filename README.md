@@ -1,4 +1,4 @@
-# Job Application Tracker
+﻿# Job Application Tracker
 
 A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Redis, React, and Docker**. The application helps users manage job applications, track application statuses, monitor progress, and organize their job search in one place.
 
@@ -369,6 +369,26 @@ Performance observations:
 | Individual and page-level row selection | Tested |
 | Partial and multi-page selection | Tested |
 | Full, filtered, and selected-row CSV export | Tested |
+
+
+#### Day 29: Analytics Dashboard and Data Visualization
+
+- Integrated Analytics API with React frontend.
+- Created interactive charts using Recharts.
+- Implemented weekly applications Bar Chart.
+- Added application status distribution Pie Chart.
+- Created average days per status chart.
+- Added weekday application count chart.
+- Implemented analytics summary cards.
+- Added loading skeleton and error handling with retry.
+- Improved responsive design for mobile devices.
+- Added UI animations and visual enhancements.
+
+**Testing Results:**
+- Backend Tests: 135 Passed, 0 Failed.
+- Code Coverage: 77%.
+- Frontend Production Build: Successful.
+
 
 ---
 
