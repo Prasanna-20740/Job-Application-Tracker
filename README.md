@@ -389,6 +389,57 @@ Performance observations:
 - Code Coverage: 77%.
 - Frontend Production Build: Successful.
 
+## Day 30 – Resume Upload & Management
+
+### Overview
+Implemented a Resume Upload and Management feature that allows users to upload, view, and delete PDF resumes directly from their job applications.
+
+### Features Implemented
+
+#### Backend
+- Developed Resume Upload API using Flask.
+- Implemented Resume Delete API.
+- Added PDF file type validation.
+- Restricted maximum file size to 5 MB.
+- Added JWT authentication and application ownership validation.
+- Integrated Celery for asynchronous resume parsing.
+- Stored resume metadata in the PostgreSQL database.
+- Added automatic cleanup of deleted resume files.
+
+#### Frontend
+- Created reusable `ResumeUpload` React component.
+- Implemented drag-and-drop file upload using React Dropzone.
+- Added upload progress indicator.
+- Displayed uploaded resume filename and file size.
+- Implemented resume deletion with confirmation.
+- Integrated optional resume upload into the New Application form.
+- Added success and error notifications using Sonner.
+- Added responsive styling for the resume upload interface.
+
+### Testing & Validation
+- Backend test file: `test_file_upload.py`
+- Test results: **16 tests passed**
+- Verified PDF file validation.
+- Verified maximum 5 MB file size restriction.
+- Tested resume upload and deletion.
+- Tested application submission with and without a resume.
+- Frontend production build completed successfully.
+
+### Technologies Used
+- React.js
+- Flask
+- Python
+- PostgreSQL
+- Celery
+- React Dropzone
+- Axios
+- Tailwind CSS
+- Sonner
+
+### Git Commit
+`c84e5f6` – Day 30: Implement resume upload and delete feature
+
+**Status: Completed**
 
 ---
 
