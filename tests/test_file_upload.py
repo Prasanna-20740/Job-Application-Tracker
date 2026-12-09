@@ -1,3 +1,4 @@
+
 import pytest
 import app as app_module
 import io
@@ -14,6 +15,10 @@ def create_application(client):
     assert response.status_code == 201
     return response.json["application"]["id"]
 
+
+# --------------------------------------------------
+# Upload Resume Tests
+# --------------------------------------------------
 
 def test_upload_resume_success(client, app):
     application_id = create_application(client)
@@ -34,7 +39,10 @@ def test_upload_resume_success(client, app):
 
     resume_path = response.json["resume_path"]
     filename = os.path.basename(resume_path)
-    file_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+    file_path = os.path.join(
+        app.config["UPLOAD_FOLDER"],
+        filename
+    )
 
     assert os.path.isfile(file_path)
 
@@ -120,6 +128,10 @@ def test_upload_resume_application_not_found(client):
     assert response.status_code == 404
 
 
+# --------------------------------------------------
+# Resume Skill Extraction Tests
+# --------------------------------------------------
+
 def test_extract_skills():
     from app import extract_skills
 
@@ -148,7 +160,9 @@ def test_extract_skills_case_insensitive():
 def test_extract_skills_no_match():
     from app import extract_skills
 
-    skills = extract_skills("I know communication and teamwork")
+    skills = extract_skills(
+        "I know communication and teamwork"
+    )
 
     assert skills == []
 
@@ -173,7 +187,9 @@ def test_resume_skills_application_not_found(client):
 
 
 def test_serve_resume_not_found(client):
-    response = client.get("/files/uploads/nonexistent.pdf")
+    response = client.get(
+        "/files/uploads/nonexistent.pdf"
+    )
 
     assert response.status_code == 404
 
@@ -215,3 +231,67 @@ def test_get_resume_skills_success(
     assert data["extracted_text"] == "Python Flask PostgreSQL"
     assert "Python" in data["skills"]
     assert "Flask" in data["skills"]
+
+
+# --------------------------------------------------
+# Delete Resume Tests
+# --------------------------------------------------
+
+def test_delete_resume_success(
+    app, client, db, factories, auth_user, tmp_path
+):
+    app.config["UPLOAD_FOLDER"] = str(tmp_path)
+
+    application = factories["application"].create(
+        user=auth_user
+    )
+
+    resume_file = tmp_path / "resume.pdf"
+    resume_file.write_bytes(b"%PDF-1.4 test content")
+
+    application.resume_path = "uploads/resume.pdf"
+    application.resume_text = "Python Flask"
+    application.resume_skills = ["Python", "Flask"]
+    application.resume_parse_status = "COMPLETED"
+
+    db.session.commit()
+
+    response = client.delete(
+        f"/applications/{application.id}/resume"
+    )
+
+    assert response.status_code == 200
+    assert response.json["message"] == "Resume deleted successfully"
+
+    db.session.refresh(application)
+
+    assert application.resume_path is None
+    assert application.resume_text is None
+    assert application.resume_skills is None
+    assert application.resume_parsed_at is None
+    assert application.resume_parse_status == "NOT_STARTED"
+
+    assert not resume_file.exists()
+
+
+def test_delete_resume_without_upload(
+    client, factories, auth_user
+):
+    application = factories["application"].create(
+        user=auth_user
+    )
+
+    response = client.delete(
+        f"/applications/{application.id}/resume"
+    )
+
+    assert response.status_code == 404
+    assert "No resume uploaded" in response.json["error"]
+
+
+def test_delete_resume_application_not_found(client):
+    response = client.delete(
+        "/applications/9999/resume"
+    )
+
+    assert response.status_code == 404

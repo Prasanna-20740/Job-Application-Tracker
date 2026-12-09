@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-table';
 
 import ApplicationForm from '../components/applications/ApplicationForm';
+import ResumeUpload from '../components/applications/ResumeUpload';
 import { getApplications } from '../services/applicationService';
 
 import {
@@ -146,6 +147,18 @@ export default function Applications() {
           <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">
             {row.original.status.replaceAll('_', ' ')}
           </span>
+        ),
+      },
+      {
+        id: 'resume',
+        header: 'Resume',
+        cell: ({ row }) => (
+          <div className="w-full min-w-0 max-w-[190px]">
+             <ResumeUpload
+                applicationId={row.original.id}
+                resumePath={row.original.resume_path}
+             />
+           </div>
         ),
       },
     ],

@@ -2663,6 +2663,72 @@ def upload_resume(application_id):
         }), 500
 
 # --------------------------------------------------
+# Delete Uploaded Resume API
+# --------------------------------------------------
+
+@app.route(
+    "/applications/<int:application_id>/resume",
+    methods=["DELETE"]
+)
+@jwt_required()
+def delete_resume(application_id):
+
+    try:
+        current_user_id = int(get_jwt_identity())
+
+        application = JobApplication.query.filter_by(
+            id=application_id,
+            user_id=current_user_id
+        ).first()
+
+        if application is None:
+            return jsonify({
+                "error": "Application not found",
+                "details": {},
+                "status_code": 404
+            }), 404
+
+        if not application.resume_path:
+            return jsonify({
+                "error": "No resume uploaded for this application",
+                "details": {},
+                "status_code": 404
+            }), 404
+
+        old_resume_path = application.resume_path
+
+        application.resume_path = None
+        application.resume_text = None
+        application.resume_skills = None
+        application.resume_parsed_at = None
+        application.resume_parse_status = "NOT_STARTED"
+
+        db.session.commit()
+
+        # Delete physical file after successful database commit.
+        delete_resume_file(old_resume_path)
+
+        logger.info(
+            "Resume deleted for application ID %s",
+            application_id
+        )
+
+        return jsonify({
+            "message": "Resume deleted successfully",
+            "application_id": application_id
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        logger.exception("Error deleting resume")
+
+        return jsonify({
+            "error": "Failed to delete resume",
+            "details": {},
+            "status_code": 500
+        }), 500
+
+# --------------------------------------------------
 # Serve Uploaded Resume API
 # --------------------------------------------------
 @app.route("/files/<path:filename>", methods=["GET"])

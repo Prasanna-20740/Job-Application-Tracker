@@ -63,9 +63,9 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
         <NavLink to="/" onClick={onNavigate} className="flex items-center gap-3">
           <LogoMark />
 
-          <span className={`${showText} text-2xl font-extrabold tracking-tight`}>
-            JobTrack
-          </span>
+         <span className={`${showText} text-lg font-extrabold tracking-tight`}>
+  Job Application Tracker
+</span>
         </NavLink>
       </div>
 
@@ -279,9 +279,9 @@ function Layout() {
               <NavLink to="/" className="flex min-w-0 items-center gap-2">
                 <LogoMark />
 
-                <span className="truncate text-xl font-extrabold tracking-tight">
-                  JobTrack
-                </span>
+               <span className="truncate text-base font-extrabold tracking-tight">
+  Job Application Tracker
+</span>
               </NavLink>
             </div>
 

@@ -22,3 +22,31 @@ export async function updateApplication(applicationId, applicationData) {
 
   return response.data;
 }
+
+// Upload PDF resume
+export async function uploadResume(applicationId, file, onUploadProgress) {
+  const formData = new FormData();
+  formData.append('resume', file);
+
+  const response = await api.post(
+    `/applications/${applicationId}/resume`,
+    formData,
+    {
+      headers: {
+        'Content-Type': false,
+      },
+      onUploadProgress,
+    },
+  );
+
+  return response.data;
+}
+
+// Delete uploaded resume
+export async function deleteResume(applicationId) {
+  const response = await api.delete(
+    `/applications/${applicationId}/resume`,
+  );
+
+  return response.data;
+}
