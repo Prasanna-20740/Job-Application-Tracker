@@ -1,10 +1,10 @@
-﻿# Job Application Tracker
+# Job Application Tracker
 
 A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Redis, React, and Docker**. The application helps users manage job applications, track application statuses, monitor progress, and organize their job search in one place.
 
 **Developer:** Prasanna P  
-**Project Duration:** Day 1 – Day 28  
-**Current Stage:** Backend development completed through Day 20; frontend development completed through Day 28.
+**Project Duration:** Day 1 – Day 31  
+**Current Stage:** Backend development completed through Day 20; frontend development completed through Day 31 (analytics dashboard, resume upload, and job search integration included).
 
 ---
 
@@ -17,14 +17,12 @@ A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Red
 5. [System Architecture](#system-architecture)
 6. [Project Structure](#project-structure)
 7. [Installation and Setup](#installation-and-setup)
-8. [Environment Variables](#environment-variables)
-9. [Running the Application](#running-the-application)
-10. [API Documentation](#api-documentation)
-11. [Testing](#testing)
-12. [Frontend Functionality](#frontend-functionality)
-13. [Security](#security)
-14. [Future Enhancements](#future-enhancements)
-15. [Developer](#developer)
+8. [Running the Application](#running-the-application)
+9. [API Documentation](#api-documentation)
+10. [Testing](#testing)
+11. [Security](#security)
+12. [Future Enhancements](#future-enhancements)
+13. [Developer](#developer)
 
 ---
 
@@ -32,9 +30,9 @@ A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Red
 
 The Job Application Tracker is a full-stack web application designed to simplify the job search process.
 
-Users can maintain job application records, update application statuses, view analytics, and manage their job search activities.
+Users can maintain job application records, update application statuses, view analytics, upload resumes, search for external jobs, and manage their job search activities.
 
-The backend is developed using Flask and PostgreSQL, with Redis for caching and background task support. The frontend is built using React and Vite, with client-side routing, authentication, state management, form validation, and interactive data-table functionality.
+The backend is developed using Flask and PostgreSQL, with Redis for caching and background task support. The frontend is built using React and Vite, with client-side routing, authentication, state management, form validation, interactive data tables, analytics charts, and job search.
 
 The project follows a day-by-day development approach, covering backend development, API design, authentication, database management, testing, Docker containerization, and frontend development.
 
@@ -53,6 +51,7 @@ The project follows a day-by-day development approach, covering backend developm
 - Email reminders using Mailtrap.
 - CSV application export.
 - Application analytics and statistics.
+- Resume upload and delete APIs (PDF only, maximum 5 MB) with asynchronous parsing.
 - Admin and user roles.
 - Audit logging and user impersonation functionality.
 - Webhook integration with HMAC verification.
@@ -89,6 +88,9 @@ The project follows a day-by-day development approach, covering backend developm
 - Partial-selection (indeterminate) checkbox state.
 - Selection retained while navigating between pages.
 - CSV export for all displayed data, filtered data, or selected rows.
+- Analytics dashboard with interactive Recharts visualizations (weekly applications, status distribution, average days per status, weekday counts) and summary cards.
+- Resume upload with drag-and-drop, progress indicator, and delete confirmation.
+- External job search (Adzuna) with debounced keyword/location search and a "Track This Job" workflow.
 
 ---
 
@@ -103,6 +105,8 @@ The project follows a day-by-day development approach, covering backend developm
 | API Client | Axios |
 | State Management | Zustand |
 | Data Table | TanStack Table v8 |
+| Charts | Recharts |
+| File Upload | React Dropzone |
 | UI Styling | Tailwind CSS v4 |
 | UI Components | shadcn UI, Base UI |
 | Forms | React Hook Form |
@@ -120,7 +124,7 @@ The project follows a day-by-day development approach, covering backend developm
 | Performance Testing | Locust |
 | Containerization | Docker, Docker Compose |
 | Version Control | Git, GitHub |
-| Frontend Code Quality | ESLint |
+| Frontend Code Quality | ESLint, Prettier |
 
 ---
 
@@ -254,7 +258,7 @@ Performance observations:
 - Generated OpenAPI documentation.
 - Performed API load testing and reviewed performance reports.
 
-### Frontend Development — Days 21 to 28
+### Frontend Development — Days 21 to 31
 
 #### Day 21: React Application Setup
 
@@ -370,35 +374,35 @@ Performance observations:
 | Partial and multi-page selection | Tested |
 | Full, filtered, and selected-row CSV export | Tested |
 
-
 #### Day 29: Analytics Dashboard and Data Visualization
 
-- Integrated Analytics API with React frontend.
+- Integrated the Analytics API with the React frontend.
 - Created interactive charts using Recharts.
-- Implemented weekly applications Bar Chart.
-- Added application status distribution Pie Chart.
-- Created average days per status chart.
-- Added weekday application count chart.
+- Implemented a weekly applications bar chart.
+- Added an application status distribution pie chart.
+- Created an average days per status chart.
+- Added a weekday application count chart.
 - Implemented analytics summary cards.
-- Added loading skeleton and error handling with retry.
+- Added a loading skeleton and error handling with retry.
 - Improved responsive design for mobile devices.
 - Added UI animations and visual enhancements.
 
-**Testing Results:**
-- Backend Tests: 135 Passed, 0 Failed.
-- Code Coverage: 77%.
-- Frontend Production Build: Successful.
+**Testing results:**
 
-## Day 30 – Resume Upload & Management
+| Check | Result |
+|---|---|
+| Backend tests | 135 passed, 0 failed |
+| Code coverage | 77% |
+| Frontend production build | Successful |
 
-### Overview
+#### Day 30: Resume Upload and Management
+
 Implemented a Resume Upload and Management feature that allows users to upload, view, and delete PDF resumes directly from their job applications.
 
-### Features Implemented
+**Backend**
 
-#### Backend
-- Developed Resume Upload API using Flask.
-- Implemented Resume Delete API.
+- Developed the Resume Upload API using Flask.
+- Implemented the Resume Delete API.
 - Added PDF file type validation.
 - Restricted maximum file size to 5 MB.
 - Added JWT authentication and application ownership validation.
@@ -406,49 +410,42 @@ Implemented a Resume Upload and Management feature that allows users to upload, 
 - Stored resume metadata in the PostgreSQL database.
 - Added automatic cleanup of deleted resume files.
 
-#### Frontend
-- Created reusable `ResumeUpload` React component.
+**Frontend**
+
+- Created a reusable `ResumeUpload` React component.
 - Implemented drag-and-drop file upload using React Dropzone.
-- Added upload progress indicator.
-- Displayed uploaded resume filename and file size.
+- Added an upload progress indicator.
+- Displayed the uploaded resume filename and file size.
 - Implemented resume deletion with confirmation.
 - Integrated optional resume upload into the New Application form.
 - Added success and error notifications using Sonner.
 - Added responsive styling for the resume upload interface.
 
-### Testing & Validation
-- Backend test file: `test_file_upload.py`
-- Test results: **16 tests passed**
-- Verified PDF file validation.
-- Verified maximum 5 MB file size restriction.
-- Tested resume upload and deletion.
-- Tested application submission with and without a resume.
-- Frontend production build completed successfully.
+**Testing and validation**
 
-### Technologies Used
-- React.js
-- Flask
-- Python
-- PostgreSQL
-- Celery
-- React Dropzone
-- Axios
-- Tailwind CSS
-- Sonner
+| Check | Result |
+|---|---|
+| Backend test file | `test_file_upload.py` |
+| Tests passed | 16 |
+| PDF file validation | Verified |
+| 5 MB size restriction | Verified |
+| Resume upload and deletion | Tested |
+| Application submission with and without a resume | Tested |
+| Frontend production build | Successful |
 
-### Day 31 – Job Search Integration
+#### Day 31: Job Search Integration
 
-**Features Implemented:**
-- Integrated Adzuna API for external job search.
+- Integrated the Adzuna API for external job search.
 - Implemented debounced job search by keyword and location.
 - Displayed job title, company, location, salary, and description.
 - Added external job application links.
-- Implemented Track This Job functionality.
+- Implemented "Track This Job" functionality.
 - Added automatic pre-filling of the application form.
 - Successfully saved tracked jobs to the application tracker.
-- Configured Vite API proxy for job search requests.
+- Configured the Vite API proxy for job search requests.
 
 **Testing:**
+
 - Job search API integration verified.
 - Track This Job workflow tested successfully.
 - Frontend production build successful.
@@ -485,16 +482,16 @@ The application uses a frontend-backend architecture.
 **React Frontend**
 - Handles the user interface and navigation.
 - Manages authentication, forms, validation, and application state.
-- Displays application records and analytics.
+- Displays application records, analytics charts, and job search results.
 - Communicates with backend APIs.
 
 **Flask Backend**
 - Provides REST APIs.
 - Handles authentication and business logic.
-- Manages application data.
+- Manages application data and resume uploads.
 
 **PostgreSQL**
-- Stores application and user data.
+- Stores application, user, and resume metadata.
 - Supports analytics and status history.
 
 **Redis**
@@ -502,7 +499,7 @@ The application uses a frontend-backend architecture.
 - Supports Celery background task processing.
 
 **Celery**
-- Executes background tasks.
+- Executes background tasks such as resume parsing and stale application alerts.
 - Supports scheduled and asynchronous processing.
 
 **Docker**
@@ -524,7 +521,8 @@ Job-Application-Tracker/
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── applications/
-│   │   │   │   └── ApplicationForm.jsx
+│   │   │   │   ├── ApplicationForm.jsx
+│   │   │   │   └── ResumeUpload.jsx
 │   │   │   └── ui/
 │   │   ├── hooks/
 │   │   ├── pages/
@@ -605,7 +603,7 @@ pip install -r requirements.txt
 
 Create your local `.env` file using `.env.example`.
 
-Configure the database, Redis, JWT, email, external API, and other required settings.
+Configure the database, Redis, JWT, email, external API (Adzuna), and other required settings.
 
 Do not commit your actual `.env` file or expose credentials.
 
@@ -681,7 +679,7 @@ Vite will display the local frontend URL in the terminal, usually:
 
 ## API Documentation
 
-The backend provides REST API endpoints for authentication, application management, job search, analytics, and other operations.
+The backend provides REST API endpoints for authentication, application management, job search, analytics, resume upload, and other operations.
 
 ### Main API Routes
 
@@ -690,14 +688,18 @@ The backend provides REST API endpoints for authentication, application manageme
 | GET | `/api/health` | Health check |
 | POST | `/api/auth/login` | User login |
 | GET | `/api/jobs/search` | Search external jobs |
-| GET | `/applications` | Retrieve applications |
-| POST | `/applications` | Create application |
-| GET | `/applications/{application_id}` | Retrieve application details |
-| PUT/PATCH | `/applications/{application_id}` | Update application |
-| DELETE | `/applications/{application_id}` | Delete application |
-| GET | `/applications/export` | Export applications |
-| GET | `/applications/stats` | Application statistics |
+| GET | `/api/v1/applications` | Retrieve applications |
+| POST | `/api/v1/applications` | Create application |
+| GET | `/api/v1/applications/{application_id}` | Retrieve application details |
+| PUT/PATCH | `/api/v1/applications/{application_id}` | Update application |
+| DELETE | `/api/v1/applications/{application_id}` | Delete application |
+| GET | `/api/v1/applications/export` | Export applications as CSV |
+| GET | `/api/v1/applications/stats` | Application statistics |
 | GET | `/api/analytics` | Analytics |
+
+V2 endpoints (`/api/v2/applications`) return summary-formatted responses; V1 endpoints return a deprecation header.
+
+Resume upload and delete endpoints (PDF only, maximum 5 MB) are also available; see the Swagger documentation for their exact routes.
 
 Authentication and other API routes may require a valid JWT access token.
 
@@ -780,6 +782,7 @@ Security measures implemented in the project include:
 - Security headers.
 - HTML sanitization.
 - HMAC webhook signature verification.
+- Resume upload validation (PDF only, 5 MB limit) and ownership checks.
 - Non-root Docker container execution.
 - Environment-based configuration.
 - Audit logging.
@@ -793,7 +796,6 @@ Never upload passwords, JWT tokens, secret keys, or production credentials to Gi
 Potential future improvements:
 
 - Add frontend automated testing.
-- Add dashboard analytics charts and richer visualizations.
 - Improve CI/CD workflows.
 - Prepare production deployment.
 - Improve application monitoring and logging.
