@@ -10,6 +10,7 @@ import {
   Menu,
   Shapes,
   X,
+  Search,
 } from 'lucide-react';
 
 import useAuth from '../hooks/useAuth';
@@ -23,6 +24,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/applications', label: 'Applications', icon: Briefcase },
+  { to: '/job-search', label: 'Job Search', icon: Search,},
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
   { to: '/components-demo', label: 'Components Demo', icon: Shapes },
 ];

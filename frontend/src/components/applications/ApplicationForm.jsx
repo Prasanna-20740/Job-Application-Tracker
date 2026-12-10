@@ -1,5 +1,5 @@
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -29,7 +29,7 @@ const inputClass =
 
 const labelClass = 'mb-1.5 block text-sm font-medium text-foreground';
 
-export default function ApplicationForm({ onSuccess }) {
+export default function ApplicationForm({ onSuccess, initialData }) {
   const [company, setCompany] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -59,6 +59,26 @@ export default function ApplicationForm({ onSuccess }) {
   });
 
   const companyRegistration = register('company');
+
+  // Pre-fill form when tracking a job from Job Search
+  useEffect(() => {
+    if (!initialData) return;
+
+    const formValues = {
+      company: initialData.company || '',
+      role: initialData.role || '',
+      status: initialData.status || 'APPLIED',
+      date: initialData.date || getLocalDate(),
+      notes: initialData.notes || '',
+    };
+
+    reset(formValues);
+    setCompany(formValues.company);
+    setSelectedResume(null);
+    setFileError('');
+    setSubmitError('');
+    setSuccessMessage('');
+  }, [initialData, reset]);
 
   function handleResumeChange(event) {
     const file = event.target.files?.[0];
@@ -369,8 +389,16 @@ export default function ApplicationForm({ onSuccess }) {
 
 ApplicationForm.propTypes = {
   onSuccess: PropTypes.func,
+  initialData: PropTypes.shape({
+    company: PropTypes.string,
+    role: PropTypes.string,
+    status: PropTypes.string,
+    date: PropTypes.string,
+    notes: PropTypes.string,
+  }),
 };
 
 ApplicationForm.defaultProps = {
   onSuccess: undefined,
+  initialData: null,
 };

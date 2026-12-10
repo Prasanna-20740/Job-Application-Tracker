@@ -21,6 +21,10 @@ export default defineConfig({
        target: 'http://127.0.0.1:5000',
        changeOrigin: true,
       },
+      '/api/jobs': {
+       target: 'http://127.0.0.1:5000',
+       changeOrigin: true,
+      },
       '/api/applications': {
         target: 'http://127.0.0.1:5000',
         changeOrigin: true,
