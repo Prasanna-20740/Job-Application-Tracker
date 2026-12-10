@@ -436,10 +436,24 @@ Implemented a Resume Upload and Management feature that allows users to upload, 
 - Tailwind CSS
 - Sonner
 
-### Git Commit
-`c84e5f6` – Day 30: Implement resume upload and delete feature
+### Day 31 – Job Search Integration
 
-**Status: Completed**
+**Features Implemented:**
+- Integrated Adzuna API for external job search.
+- Implemented debounced job search by keyword and location.
+- Displayed job title, company, location, salary, and description.
+- Added external job application links.
+- Implemented Track This Job functionality.
+- Added automatic pre-filling of the application form.
+- Successfully saved tracked jobs to the application tracker.
+- Configured Vite API proxy for job search requests.
+
+**Testing:**
+- Job search API integration verified.
+- Track This Job workflow tested successfully.
+- Frontend production build successful.
+
+**Status:** Completed
 
 ---
 
