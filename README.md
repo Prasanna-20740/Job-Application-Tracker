@@ -450,6 +450,38 @@ Implemented a Resume Upload and Management feature that allows users to upload, 
 - Track This Job workflow tested successfully.
 - Frontend production build successful.
 
+#### Day 32: Real-Time Notifications and SSE
+
+Implemented a real-time notification system that informs users whenever their job application status changes.
+
+**Backend**
+
+- Created a persistent Notification database model.
+- Added a database migration for the notifications table.
+- Implemented REST APIs to retrieve notifications and unread counts.
+- Added endpoints to mark individual notifications as read and mark all notifications as read.
+- Integrated Redis Pub/Sub to publish notification events.
+- Implemented an authenticated Server-Sent Events (SSE) endpoint for real-time updates.
+- Configured Gunicorn with threaded workers to support long-lived SSE connections.
+
+**Frontend**
+
+- Created a reusable NotificationBell component.
+- Displayed notifications with an unread count badge.
+- Integrated the notification API service.
+- Created a custom React hook to connect to the SSE stream using authenticated fetch requests.
+- Added toast alerts using Sonner when new notifications arrive.
+- Implemented Mark as Read and Mark All as Read functionality.
+
+**Testing**
+
+- Notification API endpoints tested successfully.
+- SSE authentication and connection verified.
+- Real-time notification delivery tested across two browser tabs.
+- Mark as Read and Mark All as Read tested successfully.
+- Frontend production build successful.
+- Docker web service health check verified.
+
 **Status:** Completed
 
 ---
