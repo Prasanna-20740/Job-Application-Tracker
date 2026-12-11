@@ -16,6 +16,7 @@ import {
 import useAuth from '../hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Toaster } from '@/components/ui/sonner';
+import NotificationBell from '../components/common/NotificationBell';
 
 // JobTrack Logo Image
 import jobTrackLogo from '@/assets/JobTrack_Logo_Square.png';
@@ -298,14 +299,21 @@ function Layout() {
               </h2>
             </div>
 
+            {/* Notifications */}
+            <div className="shrink-0">
+               <NotificationBell />
+            </div>
+
             {/* Theme Toggle */}
             <div className="shrink-0">
-              <ThemeToggle />
+                 <ThemeToggle />
             </div>
-          </div>
 
-          <div className="h-0.5 w-full bg-gradient-to-r from-[#FFC845] via-[#FFC845]/40 to-transparent" />
-        </header>
+       </div> {/* Close header flex container */}
+
+       <div className="h-0.5 w-full bg-gradient-to-r from-[#FFC845] via-[#FFC845]/40 to-transparent" />
+
+      </header>
 
         {/* Main Content */}
         <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">

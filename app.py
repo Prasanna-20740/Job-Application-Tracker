@@ -7,6 +7,8 @@ import re
 import uuid
 import csv
 import io
+import json
+import time
 
 from dotenv import load_dotenv
 from flask_caching import Cache
@@ -41,7 +43,8 @@ from flask import (
     jsonify,
     request,
     send_from_directory,
-    Response
+    Response,
+    stream_with_context
 )
 
 from flask_openapi3 import OpenAPI, Info
@@ -138,6 +141,13 @@ app.config["CACHE_DEFAULT_TIMEOUT"] = 1800
 
 cache = Cache(app)
 
+# Shared Redis client for real-time notifications (SSE)
+notification_redis = Redis.from_url(
+    app.config["CACHE_REDIS_URL"],
+    decode_responses=True,
+    socket_connect_timeout=2,
+    socket_timeout=2
+)
 
 # Upload Configuration
 app.config["UPLOAD_FOLDER"] = os.path.join(
@@ -409,6 +419,70 @@ def record_audit(
 
     db.session.add(audit)
 
+# --------------------------------------------------
+# Notification Model
+# --------------------------------------------------
+
+class Notification(db.Model):
+    __tablename__ = "notifications"
+
+    id = db.Column(
+        db.Integer,
+        primary_key=True
+    )
+
+    user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+
+    title = db.Column(
+        db.String(150),
+        nullable=False
+    )
+
+    message = db.Column(
+        db.String(500),
+        nullable=False
+    )
+
+    type = db.Column(
+        db.String(50),
+        nullable=False,
+        default="GENERAL"
+    )
+
+    related_application_id = db.Column(
+        db.Integer,
+        db.ForeignKey("job_application.id", ondelete="SET NULL"),
+        nullable=True
+    )
+
+    is_read = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    created_at = db.Column(
+        db.DateTime,
+        nullable=False,
+        default=datetime.utcnow
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "title": self.title,
+            "message": self.message,
+            "type": self.type,
+            "related_application_id": self.related_application_id,
+            "is_read": self.is_read,
+            "created_at": self.created_at.isoformat()
+        }
 
 # --------------------------------------------------
 # Job Application Model
@@ -1126,6 +1200,9 @@ class ApplicationPath(BaseModel):
     page: int = Field(default=1, ge=1)
     per_page: int = Field(default=10, ge=1, le=100)
     status: str | None = None
+
+class NotificationPath(BaseModel):
+    notification_id: int = Field(gt=0)
 
 
 class ApplicationCreate(BaseModel):
@@ -2182,7 +2259,7 @@ def application_analytics():
             }
             for week, count in weekly_rows
         ]
-        
+
         # 4. Build analytics response
         analytics_data = {
             "total_applications": total_applications,
@@ -2370,12 +2447,42 @@ def update_application(path: ApplicationPath, body: ApplicationUpdate):
         # Prevent changing application ownership
         parsed.pop("user_id", None)
 
+        # Capture previous status before updating
+        old_status = owned_application.status
+
         application = application_service.update_application(
-            application_id,
-            parsed
+             application_id,
+             parsed
         )
-        # Invalidate analytics cache after updating application
-        cache.delete(f"analytics:user:{current_user_id}")
+
+        # Create notification only when application status changes
+        if (
+           "status" in parsed
+            and old_status != application.status
+        ):
+           notification = Notification(
+               user_id=current_user_id,
+               title="Application Status Updated",
+               message=(
+                   f"{application.company}: status changed from "
+                   f"{old_status.value} to {application.status.value}"
+               ),
+               type="STATUS_UPDATE",
+               related_application_id=application.id
+           )
+
+           db.session.add(notification)
+           db.session.commit()
+
+           # Publish notification to connected clients through Redis
+           notification_redis.publish(
+              f"notifications:{current_user_id}",
+              json.dumps(notification.to_dict())
+          )
+
+          # Invalidate analytics cache after updating application
+           cache.delete(f"analytics:user:{current_user_id}")
+
 
         return jsonify({
             "message": "Application updated successfully",
@@ -2895,7 +3002,7 @@ class JobSearchQuery(BaseModel):
 
 
 # External Job Search API
-@app.get("/api/jobs/search")
+@app.get("/api/jobs/search", security=security)
 def search_external_jobs(query: JobSearchQuery):
 
     keyword = query.q.strip()
@@ -2945,6 +3052,140 @@ def search_external_jobs(query: JobSearchQuery):
     except Exception:
         logger.exception("External job search failed")
         return jsonify({"error": "Unable to search jobs at the moment"}), 502
+
+# --------------------------------------------------
+# Notification APIs
+# --------------------------------------------------
+
+@app.get("/api/notifications", security=security)
+@jwt_required()
+def get_notifications():
+    current_user_id = int(get_jwt_identity())
+
+    notifications = Notification.query.filter_by(
+        user_id=current_user_id
+    ).order_by(
+        Notification.created_at.desc()
+    ).all()
+
+    unread_count = Notification.query.filter_by(
+        user_id=current_user_id,
+        is_read=False
+    ).count()
+
+    return jsonify({
+        "notifications": [
+            notification.to_dict()
+            for notification in notifications
+        ],
+        "unread_count": unread_count
+    }), 200
+
+
+@app.get("/api/notifications/unread-count", security=security)
+@jwt_required()
+def get_unread_notification_count():
+    current_user_id = int(get_jwt_identity())
+
+    count = Notification.query.filter_by(
+        user_id=current_user_id,
+        is_read=False
+    ).count()
+
+    return jsonify({"unread_count": count}), 200
+
+
+@app.patch("/api/notifications/<int:notification_id>/read", security=security)
+@jwt_required()
+def mark_notification_read(path: NotificationPath):
+    notification_id = path.notification_id
+    current_user_id = int(get_jwt_identity())
+
+    notification = Notification.query.filter_by(
+        id=notification_id,
+        user_id=current_user_id
+    ).first()
+
+    if notification is None:
+        return jsonify({"error": "Notification not found"}), 404
+
+    notification.is_read = True
+    db.session.commit()
+
+    return jsonify({
+        "message": "Notification marked as read",
+        "notification": notification.to_dict()
+    }), 200
+
+
+@app.patch("/api/notifications/read-all", security=security)
+@jwt_required()
+def mark_all_notifications_read():
+    current_user_id = int(get_jwt_identity())
+
+    notifications = Notification.query.filter_by(
+        user_id=current_user_id,
+        is_read=False
+    ).all()
+
+    for notification in notifications:
+        notification.is_read = True
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "All notifications marked as read",
+        "updated_count": len(notifications)
+    }), 200
+
+
+# --------------------------------------------------
+# Real-Time Notifications - SSE
+# --------------------------------------------------
+
+@app.get("/api/notifications/stream", security=security)
+@jwt_required()
+def notification_stream():
+    current_user_id = int(get_jwt_identity())
+
+    pubsub = notification_redis.pubsub()
+    channel = f"notifications:{current_user_id}"
+
+    def generate():
+        try:
+            pubsub.subscribe(channel)
+
+            yield "event: connected\ndata: {}\n\n"
+
+            while True:
+                message = pubsub.get_message(
+                    ignore_subscribe_messages=True,
+                    timeout=15
+                )
+
+                if message and message["type"] == "message":
+                    yield f"data: {message['data']}\n\n"
+                else:
+                    yield ": keep-alive\n\n"
+
+        except GeneratorExit:
+            raise
+
+        except Exception:
+            logger.exception("Notification SSE stream failed")
+
+        finally:
+            pubsub.close()
+
+    return Response(
+        stream_with_context(generate()),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
+    )
+
 
 # --------------------------------------------------
 # API Versioning - V1 and V2

@@ -32,3 +32,7 @@ uploads/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Frontend dependencies (not required by Flask backend)
+node_modules/
+frontend/node_modules/

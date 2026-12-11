@@ -45,7 +45,7 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/3
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-secret-change-before-production}
     ports:
-      - "5000:5000"
+     - "5001:5000"
     volumes:
       - uploads_data:/app/uploads
     depends_on:
@@ -55,10 +55,10 @@ services:
         condition: service_healthy
     healthcheck:
       test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=4)"
+         - CMD
+         - python
+         - -c
+         - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/health', timeout=4)"
       interval: 30s
       timeout: 5s
       retries: 5
