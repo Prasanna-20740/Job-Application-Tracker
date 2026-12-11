@@ -1,10 +1,10 @@
 # Job Application Tracker
 
-A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Redis, React, and Docker**. The application helps users manage job applications, track application statuses, monitor progress, and organize their job search in one place.
+A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Redis, React, and Docker**. The application helps users manage job applications, track application statuses, monitor progress, organize their job search, and receive real-time notifications in one place.
 
 **Developer:** Prasanna P  
-**Project Duration:** Day 1 – Day 31  
-**Current Stage:** Backend development completed through Day 20; frontend development completed through Day 31 (analytics dashboard, resume upload, and job search integration included).
+**Project Duration:** Day 1 – Day 32  
+**Current Stage:** Backend development completed through Day 20; frontend development completed through Day 32, including analytics dashboard, resume management, external job search, and real-time notifications.
 
 ---
 
@@ -28,13 +28,13 @@ A full-stack Job Application Tracker built with **Python, Flask, PostgreSQL, Red
 
 ## Project Overview
 
-The Job Application Tracker is a full-stack web application designed to simplify the job search process.
+The Job Application Tracker is a full-stack web application designed to simplify and organize the job search process.
 
-Users can maintain job application records, update application statuses, view analytics, upload resumes, search for external jobs, and manage their job search activities.
+Users can maintain job application records, update application statuses, view analytics, upload resumes, search for external job opportunities, and receive real-time notifications when their application status changes.
 
-The backend is developed using Flask and PostgreSQL, with Redis for caching and background task support. The frontend is built using React and Vite, with client-side routing, authentication, state management, form validation, interactive data tables, analytics charts, and job search.
+The backend is developed using Flask and PostgreSQL, with Redis for caching, Pub/Sub messaging, and background task support. The frontend is built using React and Vite, with client-side routing, authentication, state management, form validation, interactive data tables, analytics charts, resume management, and job search functionality.
 
-The project follows a day-by-day development approach, covering backend development, API design, authentication, database management, testing, Docker containerization, and frontend development.
+The project follows a day-by-day development approach covering backend development, API design, authentication, database management, testing, Docker containerization, and frontend development.
 
 ## Features
 
@@ -48,10 +48,12 @@ The project follows a day-by-day development approach, covering backend developm
 - Application status tracking and status history.
 - Job search API integration using Adzuna.
 - Redis caching.
+- Redis Pub/Sub for real-time notification events.
 - Email reminders using Mailtrap.
 - CSV application export.
 - Application analytics and statistics.
-- Resume upload and delete APIs (PDF only, maximum 5 MB) with asynchronous parsing.
+- Resume upload and delete APIs (PDF only, maximum 5 MB).
+- Asynchronous resume parsing using Celery.
 - Admin and user roles.
 - Audit logging and user impersonation functionality.
 - Webhook integration with HMAC verification.
@@ -60,6 +62,11 @@ The project follows a day-by-day development approach, covering backend developm
 - API versioning (V1 and V2).
 - Celery background task processing and scheduling.
 - Flower task monitoring.
+- Persistent notification storage using PostgreSQL.
+- Notification APIs for retrieving notifications and unread counts.
+- Mark individual notifications as read.
+- Mark all notifications as read.
+- Authenticated Server-Sent Events (SSE) endpoint for real-time updates.
 - Docker containerization with Docker Compose.
 - PostgreSQL integration testing using Testcontainers.
 - API performance testing using Locust.
@@ -83,14 +90,28 @@ The project follows a day-by-day development approach, covering backend developm
 - Toast notifications using Sonner.
 - Applications data table using TanStack Table v8.
 - Column sorting and company-name search.
-- Pagination with 10 applications per page and manual page navigation.
+- Pagination with 10 applications per page.
 - Individual row selection and current-page select-all.
 - Partial-selection (indeterminate) checkbox state.
 - Selection retained while navigating between pages.
 - CSV export for all displayed data, filtered data, or selected rows.
-- Analytics dashboard with interactive Recharts visualizations (weekly applications, status distribution, average days per status, weekday counts) and summary cards.
-- Resume upload with drag-and-drop, progress indicator, and delete confirmation.
-- External job search (Adzuna) with debounced keyword/location search and a "Track This Job" workflow.
+- Analytics dashboard with interactive Recharts visualizations.
+- Weekly applications bar chart.
+- Application status distribution pie chart.
+- Average days per status chart.
+- Weekday application count chart.
+- Resume upload with drag-and-drop support.
+- Resume upload progress indicator and delete confirmation.
+- External job search using Adzuna API.
+- Debounced keyword and location search.
+- Track This Job workflow with application form pre-filling.
+- Real-time notification delivery using SSE.
+- Notification Bell with unread count badge.
+- Notification dropdown with notification details.
+- Mark as Read and Mark All as Read functionality.
+- Real-time toast alerts when new notifications arrive.
+- Authenticated notification stream integration.
+- Responsive notification interface.
 
 ---
 
@@ -114,8 +135,9 @@ The project follows a day-by-day development approach, covering backend developm
 | Notifications | Sonner |
 | Theme Management | next-themes |
 | Database | PostgreSQL |
-| Cache and Message Broker | Redis |
+| Cache and Messaging | Redis |
 | Authentication | JWT |
+| Real-Time Communication | Server-Sent Events (SSE) |
 | Background Tasks | Celery |
 | Task Monitoring | Flower |
 | API Testing | Swagger / OpenAPI |
@@ -258,7 +280,7 @@ Performance observations:
 - Generated OpenAPI documentation.
 - Performed API load testing and reviewed performance reports.
 
-### Frontend Development — Days 21 to 31
+### Frontend Development — Days 21 to 32
 
 #### Day 21: React Application Setup
 
@@ -366,7 +388,7 @@ Performance observations:
 |---|---|
 | Vite production build | Passed |
 | ESLint errors | 0 |
-| ESLint warning | 1 non-blocking React Compiler compatibility warning for TanStack Table's `useReactTable()` API |
+| ESLint warning | 1 non-blocking React Compiler compatibility warning |
 | Company search | Tested |
 | Column sorting | Tested |
 | Pagination and manual navigation | Tested |
@@ -444,7 +466,7 @@ Implemented a Resume Upload and Management feature that allows users to upload, 
 - Successfully saved tracked jobs to the application tracker.
 - Configured the Vite API proxy for job search requests.
 
-**Testing:**
+**Testing**
 
 - Job search API integration verified.
 - Track This Job workflow tested successfully.
@@ -466,14 +488,14 @@ Implemented a real-time notification system that informs users whenever their jo
 
 **Frontend**
 
-- Created a reusable NotificationBell component.
+- Created a reusable `NotificationBell` component.
 - Displayed notifications with an unread count badge.
 - Integrated the notification API service.
 - Created a custom React hook to connect to the SSE stream using authenticated fetch requests.
 - Added toast alerts using Sonner when new notifications arrive.
 - Implemented Mark as Read and Mark All as Read functionality.
 
-**Testing**
+**Testing and Validation**
 
 - Notification API endpoints tested successfully.
 - SSE authentication and connection verified.
@@ -488,53 +510,71 @@ Implemented a real-time notification system that informs users whenever their jo
 
 ## System Architecture
 
-The application uses a frontend-backend architecture.
+The application uses a frontend-backend architecture with Redis supporting caching, Pub/Sub messaging, and background task processing.
 
 ```text
-                   React Frontend
+                    React Frontend
                          |
-                    Vite Dev Server
+                     Vite Dev Server
                          |
-                    Axios API Client
+                     Axios API Client
                          |
-                    Flask Backend
+                     Flask Backend
                          |
              +-----------+-----------+
              |           |           |
          PostgreSQL    Redis       Celery
              |           |           |
-         App Data      Cache     Background
-                                    Tasks
-                                      |
-                                    Flower
+         App Data    Cache / Pub   Background
+                     Sub Events     Tasks
+                         |             |
+                    SSE Events       Flower
+                         |
+                  React Frontend
+                  Notification UI
 ```
 
 ### Architecture Components
 
 **React Frontend**
+
 - Handles the user interface and navigation.
 - Manages authentication, forms, validation, and application state.
 - Displays application records, analytics charts, and job search results.
+- Receives real-time notification events through SSE.
 - Communicates with backend APIs.
 
 **Flask Backend**
+
 - Provides REST APIs.
 - Handles authentication and business logic.
 - Manages application data and resume uploads.
+- Creates and stores notifications.
+- Provides authenticated SSE connections.
 
 **PostgreSQL**
-- Stores application, user, and resume metadata.
+
+- Stores application, user, notification, and resume metadata.
 - Supports analytics and status history.
 
 **Redis**
+
 - Provides caching.
 - Supports Celery background task processing.
+- Provides Pub/Sub messaging for real-time notification events.
 
 **Celery**
+
 - Executes background tasks such as resume parsing and stale application alerts.
 - Supports scheduled and asynchronous processing.
 
+**Server-Sent Events (SSE)**
+
+- Delivers real-time notification events from the backend to connected frontend clients.
+- Supports notification updates without manually refreshing the page.
+
 **Docker**
+
 - Runs the backend and supporting services in containers.
 
 ---
@@ -555,13 +595,11 @@ Job-Application-Tracker/
 │   │   │   ├── applications/
 │   │   │   │   ├── ApplicationForm.jsx
 │   │   │   │   └── ResumeUpload.jsx
+│   │   │   ├── common/
+│   │   │   │   └── NotificationBell.jsx
 │   │   │   └── ui/
 │   │   ├── hooks/
 │   │   ├── pages/
-│   │   │   ├── Home.jsx
-│   │   │   ├── Login.jsx
-│   │   │   ├── Dashboard.jsx
-│   │   │   └── Applications.jsx
 │   │   ├── schemas/
 │   │   ├── services/
 │   │   ├── store/
@@ -582,7 +620,7 @@ Job-Application-Tracker/
 └── README.md
 ```
 
-*Note: This is a simplified overview of the main project directories and files.*
+*Note: This is a simplified overview of the main project directories and files. Actual filenames and folders may vary as development continues.*
 
 ---
 
@@ -679,15 +717,31 @@ docker compose ps
 
 ### Backend Health Check
 
+The current local backend port is **5002**.
+
 Open:
 
-`http://127.0.0.1:5000/api/health`
+```text
+http://127.0.0.1:5002/api/health
+```
+
+Expected response:
+
+```json
+{
+  "database": "connected",
+  "redis": "connected",
+  "status": "healthy"
+}
+```
 
 ### Swagger API Documentation
 
 Open:
 
-`http://127.0.0.1:5000/openapi/swagger`
+```text
+http://127.0.0.1:5002/openapi/swagger
+```
 
 ### Start the React Frontend
 
@@ -705,13 +759,15 @@ npm run dev
 
 Vite will display the local frontend URL in the terminal, usually:
 
-`http://localhost:5173`
+```text
+http://localhost:5173
+```
 
 ---
 
 ## API Documentation
 
-The backend provides REST API endpoints for authentication, application management, job search, analytics, resume upload, and other operations.
+The backend provides REST API endpoints for authentication, application management, job search, analytics, resume upload, notifications, and other operations.
 
 ### Main API Routes
 
@@ -728,12 +784,17 @@ The backend provides REST API endpoints for authentication, application manageme
 | GET | `/api/v1/applications/export` | Export applications as CSV |
 | GET | `/api/v1/applications/stats` | Application statistics |
 | GET | `/api/analytics` | Analytics |
+| GET | `/api/notifications` | Retrieve notifications |
+| GET | `/api/notifications/unread-count` | Retrieve unread notification count |
+| PATCH | `/api/notifications/{notification_id}/read` | Mark an individual notification as read |
+| PATCH | `/api/notifications/read-all` | Mark all notifications as read |
+| GET | `/api/notifications/stream` | Authenticated real-time SSE notification stream |
 
 V2 endpoints (`/api/v2/applications`) return summary-formatted responses; V1 endpoints return a deprecation header.
 
-Resume upload and delete endpoints (PDF only, maximum 5 MB) are also available; see the Swagger documentation for their exact routes.
+Resume upload and delete endpoints (PDF only, maximum 5 MB) are also available. Refer to Swagger for their exact routes.
 
-Authentication and other API routes may require a valid JWT access token.
+Notification stream authentication and API access require a valid JWT access token.
 
 For complete request and response details, use the Swagger documentation.
 
@@ -784,6 +845,16 @@ Create a production build:
 npm run build
 ```
 
+### Real-Time Notification Testing
+
+- Open the application in two browser tabs.
+- Log in using the same test account.
+- Keep the notification stream connected.
+- Change a job application's status from one tab.
+- Verify that the notification appears in the other tab without refreshing.
+- Verify unread count updates.
+- Test Mark as Read and Mark All as Read.
+
 ### Performance Testing
 
 The project uses Locust for API load testing.
@@ -796,7 +867,9 @@ locust -f locustfile.py
 
 The Locust web interface is generally available at:
 
-`http://localhost:8089`
+```text
+http://localhost:8089
+```
 
 Configure test credentials using environment variables. Never place real passwords directly in the Locust source code.
 
@@ -815,6 +888,8 @@ Security measures implemented in the project include:
 - HTML sanitization.
 - HMAC webhook signature verification.
 - Resume upload validation (PDF only, 5 MB limit) and ownership checks.
+- Authenticated notification stream.
+- Notification ownership validation.
 - Non-root Docker container execution.
 - Environment-based configuration.
 - Audit logging.
@@ -832,6 +907,7 @@ Potential future improvements:
 - Prepare production deployment.
 - Improve application monitoring and logging.
 - Continue accessibility and performance improvements.
+- Enhance notification preferences and user controls.
 
 ---
 
