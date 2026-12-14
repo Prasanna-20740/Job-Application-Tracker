@@ -9,6 +9,7 @@ from flask_jwt_extended import create_access_token
 import app as app_module
 from tests.factories import UserFactory, ApplicationFactory
 
+
 @pytest.fixture(scope="session")
 def test_database_url():
     if os.getenv("RUN_POSTGRES_INTEGRATION") != "1":
@@ -28,7 +29,11 @@ def app(test_database_url):
         SQLALCHEMY_DATABASE_URI=test_database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         JWT_SECRET_KEY="test-secret-key-for-pytest-at-least-32-characters",
+        CACHE_TYPE="SimpleCache",
+        CACHE_DEFAULT_TIMEOUT=1800,
     )
+
+    app_module.cache.init_app(app_module.app)
 
     yield app_module.app
 
@@ -41,7 +46,11 @@ def db(app):
     connection = engine.connect()
     transaction = connection.begin()
 
-    session_factory = sessionmaker(bind=connection)
+    session_factory = sessionmaker(
+        bind=connection,
+        join_transaction_mode="create_savepoint",
+    )
+
     test_session = scoped_session(session_factory)
 
     app_module.db.session = test_session
@@ -130,4 +139,3 @@ def client(app, db, auth_headers):
 @pytest.fixture
 def service(db):
     return app_module.application_service
-

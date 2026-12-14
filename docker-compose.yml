@@ -45,7 +45,7 @@ services:
       CELERY_RESULT_BACKEND: redis://redis:6379/3
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-secret-change-before-production}
     ports:
-     - "5001:5000"
+     - "5003:5000"
     volumes:
       - uploads_data:/app/uploads
     depends_on:

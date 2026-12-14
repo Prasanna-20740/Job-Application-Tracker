@@ -1,31 +1,16 @@
-
-# Stage 1: Build Python dependencies
-FROM python:3.12-slim AS builder
+﻿FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-
-WORKDIR /install
-
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-
-COPY requirements.txt .
-
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.txt
-
-
-# Stage 2: Runtime image
-FROM python:3.12-slim AS runtime
-
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1
-ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /app
 
-COPY --from=builder /opt/venv /opt/venv
+COPY requirements-prod.txt .
+COPY .docker-wheelhouse/ /wheelhouse/
+
+RUN pip install --no-index --find-links=/wheelhouse --no-cache-dir -r requirements-prod.txt \
+    && rm -rf /wheelhouse
+
 COPY . .
 
 RUN mkdir -p /app/uploads \

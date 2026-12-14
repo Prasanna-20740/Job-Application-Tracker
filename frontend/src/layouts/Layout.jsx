@@ -299,14 +299,10 @@ function Layout() {
               </h2>
             </div>
 
-            {/* Notifications */}
-            <div className="shrink-0">
-               <NotificationBell />
-            </div>
-
-            {/* Theme Toggle */}
-            <div className="shrink-0">
-                 <ThemeToggle />
+            {/* Right-side actions: Notifications + Theme Toggle */}
+            <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+              <NotificationBell />
+              <ThemeToggle />
             </div>
 
        </div> {/* Close header flex container */}

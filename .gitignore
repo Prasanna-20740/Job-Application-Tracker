@@ -34,3 +34,15 @@ celerybeat-schedule*
 
 # Uploaded files
 uploads/
+
+# Docker offline build dependencies
+.docker-wheelhouse/
+
+# Database backups
+*.dump
+
+# Generated Locust reports
+day20_locust_*.csv
+
+# Development Dockerfile backups
+Dockerfile.day33-backup

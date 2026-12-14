@@ -109,7 +109,7 @@ export default function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border bg-background shadow-lg sm:w-96">
+        <div className="fixed inset-x-4 top-16 z-50 overflow-hidden rounded-lg border bg-background shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-96">
           <div className="flex items-center justify-between border-b p-4">
             <h3 className="font-semibold">Notifications</h3>
 

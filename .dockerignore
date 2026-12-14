@@ -36,3 +36,27 @@ Thumbs.db
 # Frontend dependencies (not required by Flask backend)
 node_modules/
 frontend/node_modules/
+
+# Additional Python environments and caches
+venv/
+.pytest_cache/
+.coverage
+.coveragerc
+
+# Database backups and generated files
+*.dump
+*.sql
+celerybeat-schedule
+day20_locust_*.csv
+
+# Development-only files
+tests/
+reports/
+docs/
+postman/
+scripts/
+.github/
+.vscode/
+
+# Frontend source (backend image only)
+frontend/

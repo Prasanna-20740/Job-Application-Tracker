@@ -21,6 +21,9 @@ from schemas.job_suggestion import JobSuggestion
 from flask_mail import Mail, Message
 from functools import wraps
 from services.security_service import sanitize_notes
+from cryptography.fernet import Fernet, InvalidToken
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from urllib.parse import urlparse
 
 load_dotenv()
 
@@ -58,7 +61,32 @@ from werkzeug.utils import secure_filename
 from PyPDF2 import PdfReader
 from schemas.application_schema import ApplicationSchema
 from marshmallow import ValidationError
+def encrypt_webhook_url(webhook_url):
+    """Encrypt a Slack webhook URL before database storage."""
+    if not webhook_url:
+        return None
 
+    encryption_key = os.getenv("SLACK_WEBHOOK_ENCRYPTION_KEY")
+
+    if not encryption_key:
+        raise RuntimeError("Slack webhook encryption key is not configured")
+
+    cipher = Fernet(encryption_key.encode())
+    return cipher.encrypt(webhook_url.encode()).decode()
+
+
+def decrypt_webhook_url(encrypted_url):
+    """Decrypt a stored Slack webhook URL."""
+    if not encrypted_url:
+        return None
+
+    encryption_key = os.getenv("SLACK_WEBHOOK_ENCRYPTION_KEY")
+
+    if not encryption_key:
+        raise RuntimeError("Slack webhook encryption key is not configured")
+
+    cipher = Fernet(encryption_key.encode())
+    return cipher.decrypt(encrypted_url.encode()).decode()
 # --------------------------------------------------
 # Logger Configuration
 # --------------------------------------------------
@@ -128,7 +156,9 @@ limiter = Limiter(
         "redis://localhost:6379/1"
     ),
     strategy="fixed-window",
-    headers_enabled=True
+    headers_enabled=True,
+    in_memory_fallback_enabled=True,
+    swallow_errors=True
 )
 
 # Redis Cache Configuration
@@ -307,6 +337,18 @@ class User(db.Model):
 
     password_hash = db.Column(
         db.String(255),
+        nullable=True
+    )
+
+    timezone = db.Column(
+        db.String(100),
+        nullable=False,
+        default="Asia/Kolkata",
+        server_default="Asia/Kolkata"
+    )
+
+    slack_webhook_encrypted = db.Column(
+        db.Text,
         nullable=True
     )
 
@@ -716,8 +758,8 @@ class WebhookDelivery(db.Model):
     )
 
     target_url = db.Column(
-        db.String(1000),
-        nullable=False
+    db.Text,
+    nullable=False
     )
 
     status = db.Column(
@@ -1189,6 +1231,271 @@ def logout():
         return jsonify({
             "error": "Logout failed"
         }), 500
+
+
+# --------------------------------------------------
+# User Settings APIs - Day 33
+# --------------------------------------------------
+
+@app.route("/api/settings", methods=["GET"])
+@jwt_required()
+def get_user_settings():
+    try:
+        user_id = int(get_jwt_identity())
+        user = db.session.get(User, user_id)
+
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+
+        return jsonify({
+            "user": {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "timezone": user.timezone,
+                "slack_webhook_configured": bool(
+                    user.slack_webhook_encrypted
+                )
+            }
+        }), 200
+
+    except Exception:
+        logger.exception("Failed to retrieve user settings")
+        return jsonify({"error": "Failed to retrieve settings"}), 500
+
+
+@app.route("/api/settings/profile", methods=["PUT"])
+@jwt_required()
+def update_user_profile():
+    try:
+        user_id = int(get_jwt_identity())
+        user = db.session.get(User, user_id)
+
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+            return jsonify({"error": "Valid JSON body is required"}), 400
+
+        username = data.get("username")
+        email = data.get("email")
+        timezone_name = data.get("timezone")
+
+        # Validate username
+        if not isinstance(username, str) or not username.strip():
+            return jsonify({"error": "Username is required"}), 400
+
+        username = username.strip()
+
+        if len(username) > 100:
+            return jsonify({"error": "Username must not exceed 100 characters"}), 400
+
+        # Validate email
+        if not isinstance(email, str) or not email.strip():
+            return jsonify({"error": "Email is required"}), 400
+
+        email = email.strip().lower()
+
+        if len(email) > 150 or not re.fullmatch(
+            r"[^@\s]+@[^@\s]+\.[^@\s]+", email
+        ):
+            return jsonify({"error": "Enter a valid email address"}), 400
+
+        # Check duplicate username
+        existing_username = User.query.filter(
+            User.username == username,
+            User.id != user_id
+        ).first()
+
+        if existing_username:
+            return jsonify({"error": "Username is already taken"}), 409
+
+        # Check duplicate email
+        existing_email = User.query.filter(
+            User.email == email,
+            User.id != user_id
+        ).first()
+
+        if existing_email:
+            return jsonify({"error": "Email is already registered"}), 409
+
+        # Validate IANA timezone
+        if not isinstance(timezone_name, str) or not timezone_name.strip():
+            return jsonify({"error": "Timezone is required"}), 400
+
+        timezone_name = timezone_name.strip()
+
+        try:
+            ZoneInfo(timezone_name)
+        except (ZoneInfoNotFoundError, ValueError):
+            return jsonify({"error": "Invalid timezone"}), 400
+
+        # Update profile
+        user.username = username
+        user.email = email
+        user.timezone = timezone_name
+
+        db.session.commit()
+
+        return jsonify({
+            "message": "Profile updated successfully",
+            "user": {
+                "id": user.id,
+                "username": user.username,
+                "email": user.email,
+                "timezone": user.timezone,
+                "slack_webhook_configured": bool(
+                    user.slack_webhook_encrypted
+                )
+            }
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to update user profile")
+
+        return jsonify({
+            "error": "Profile update failed"
+        }), 500
+
+
+@app.route("/api/settings/password", methods=["POST"])
+@jwt_required()
+def change_user_password():
+    try:
+        user_id = int(get_jwt_identity())
+        user = db.session.get(User, user_id)
+
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+            return jsonify({"error": "Valid JSON body is required"}), 400
+
+        current_password = data.get("current_password")
+        new_password = data.get("new_password")
+
+        if not isinstance(current_password, str) or not current_password:
+            return jsonify({"error": "Current password is required"}), 400
+
+        if not isinstance(new_password, str) or not new_password:
+            return jsonify({"error": "New password is required"}), 400
+
+        if not user.password_hash or not check_password_hash(
+            user.password_hash, current_password
+        ):
+            return jsonify({"error": "Current password is incorrect"}), 401
+
+        if len(new_password) < 8:
+            return jsonify({
+                "error": "New password must be at least 8 characters"
+            }), 400
+
+        if current_password == new_password:
+            return jsonify({
+                "error": "New password must be different from current password"
+            }), 400
+
+        user.password_hash = generate_password_hash(new_password)
+        db.session.commit()
+
+        return jsonify({
+            "message": "Password changed successfully"
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to change user password")
+        return jsonify({"error": "Password change failed"}), 500
+
+
+
+@app.route("/api/settings/slack-webhook", methods=["PUT"])
+@jwt_required()
+def save_slack_webhook():
+    try:
+        user_id = int(get_jwt_identity())
+        user = db.session.get(User, user_id)
+
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+            return jsonify({"error": "Valid JSON body is required"}), 400
+
+        webhook_url = data.get("webhook_url")
+
+        if not isinstance(webhook_url, str) or not webhook_url.strip():
+            return jsonify({"error": "Webhook URL is required"}), 400
+
+        webhook_url = webhook_url.strip()
+
+        if len(webhook_url) > 1000:
+            return jsonify({"error": "Webhook URL is too long"}), 400
+
+        parsed_url = urlparse(webhook_url)
+
+        path_parts = parsed_url.path.strip("/").split("/")
+
+        if (
+            parsed_url.scheme != "https"
+            or parsed_url.hostname != "hooks.slack.com"
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+            or parsed_url.port is not None
+            or len(path_parts) != 4
+            or path_parts[0] != "services"
+            or not all(path_parts)
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            return jsonify({
+                "error": "Please provide a valid Slack incoming webhook URL"
+            }), 400
+
+        user.slack_webhook_encrypted = encrypt_webhook_url(webhook_url)
+
+        db.session.commit()
+
+        return jsonify({
+            "message": "Slack webhook saved successfully",
+            "slack_webhook_configured": True
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to save Slack webhook")
+        return jsonify({"error": "Failed to save Slack webhook"}), 500
+
+
+@app.route("/api/settings/slack-webhook", methods=["DELETE"])
+@jwt_required()
+def delete_slack_webhook():
+    try:
+        user_id = int(get_jwt_identity())
+        user = db.session.get(User, user_id)
+
+        if not user:
+            return jsonify({"error": "User not found"}), 404
+
+        user.slack_webhook_encrypted = None
+        db.session.commit()
+
+        return jsonify({
+            "message": "Slack webhook deleted successfully",
+            "slack_webhook_configured": False
+        }), 200
+
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to delete Slack webhook")
+        return jsonify({"error": "Failed to delete Slack webhook"}), 500
 
 class ApplicationQuery(BaseModel):
     page: int = Field(default=1, ge=1)

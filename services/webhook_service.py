@@ -1,5 +1,4 @@
-
-import hashlib
+﻿import hashlib
 import hmac
 import json
 import logging
@@ -48,10 +47,7 @@ def verify_webhook_signature(payload_body, signature, secret):
 
     expected_header = f"sha256={expected_signature}"
 
-    return hmac.compare_digest(
-        expected_header,
-        signature
-    )
+    return hmac.compare_digest(expected_header, signature)
 
 
 def queue_application_status_change(
@@ -61,7 +57,7 @@ def queue_application_status_change(
     old_status,
     new_status
 ):
-    """Queue outbound webhook and optional Slack notification."""
+    """Queue outbound webhook and per-user Slack notification."""
 
     if old_status == new_status:
         return 0
@@ -80,7 +76,7 @@ def queue_application_status_change(
 
     deliveries_created = 0
 
-    # Queue general outbound webhook
+    # Queue general outbound webhook.
     webhook_url = os.getenv("WEBHOOK_URL")
 
     if webhook_url:
@@ -95,12 +91,18 @@ def queue_application_status_change(
         db.session.add(delivery)
         deliveries_created += 1
 
-    # Queue Slack notification only when status becomes OFFER
+    # Queue Slack notification using the application owner's
+    # encrypted, per-user webhook URL.
     if new_status.value == "OFFER":
 
-        slack_url = os.getenv("SLACK_WEBHOOK_URL")
+        user = application.user if application.user_id else None
 
-        if slack_url:
+        encrypted_slack_url = (
+            user.slack_webhook_encrypted
+            if user else None
+        )
+
+        if encrypted_slack_url:
             slack_payload = {
                 "text": (
                     ":tada: Job Offer Received!\n"
@@ -113,7 +115,7 @@ def queue_application_status_change(
             slack_delivery = WebhookDelivery(
                 event_type="slack.offer_notification",
                 payload=slack_payload,
-                target_url=slack_url,
+                target_url=encrypted_slack_url,
                 status="PENDING",
                 attempt_count=0
             )
@@ -137,7 +139,7 @@ def deliver_pending_webhooks():
     Must run inside Flask application context.
     """
 
-    from app import db, WebhookDelivery
+    from app import db, WebhookDelivery, decrypt_webhook_url
 
     now = datetime.utcnow()
 
@@ -156,9 +158,9 @@ def deliver_pending_webhooks():
 
         delivery_id = delivery.id
         event_type = delivery.event_type
+        is_slack = event_type == "slack.offer_notification"
 
         try:
-            # Mark delivery as processing
             delivery.attempt_count += 1
             delivery.status = "PROCESSING"
 
@@ -168,13 +170,19 @@ def deliver_pending_webhooks():
                 "Content-Type": "application/json"
             }
 
-            body, _ = generate_webhook_signature(
+            body = json.dumps(
                 delivery.payload,
-                "temporary"
-            )
+                separators=(",", ":"),
+                sort_keys=True
+            ).encode("utf-8")
 
-            # Sign application webhooks, not Slack requests
-            if event_type != "slack.offer_notification":
+            if is_slack:
+                # Decrypt only immediately before sending.
+                target_url = decrypt_webhook_url(
+                    delivery.target_url
+                )
+            else:
+                target_url = delivery.target_url
 
                 secret = os.getenv("WEBHOOK_SECRET")
 
@@ -191,7 +199,7 @@ def deliver_pending_webhooks():
                 headers["X-Webhook-Signature"] = signature
 
             response = requests.post(
-                delivery.target_url,
+                target_url,
                 data=body,
                 headers=headers,
                 timeout=WEBHOOK_TIMEOUT
@@ -228,11 +236,19 @@ def deliver_pending_webhooks():
                 )
                 continue
 
-            delivery.last_error = str(error)[:1000]
+            # Never persist request exception text for Slack:
+            # it may contain the secret webhook URL.
+            if is_slack:
+                delivery.last_error = (
+                    f"Slack delivery failed: {type(error).__name__}"
+                )
+            else:
+                delivery.last_error = (
+                    f"{type(error).__name__}: {str(error)}"
+                )[:1000]
 
             if delivery.attempt_count <= MAX_WEBHOOK_RETRIES:
 
-                # Retry after 2, 4 and 8 seconds
                 retry_delay = 2 ** delivery.attempt_count
 
                 delivery.status = "PENDING"
