@@ -951,8 +951,11 @@ GitHub: https://github.com/Prasanna-20740/Job-Application-Tracker
   - `ApplicationCard-*.js`: **27.28 KB gzip**
   - `Applications-*.js`: **23.04 KB gzip**
   - `Dashboard-*.js`: **3.14 KB gzip**
-- **Linting**: `eslint` on modified files passed with **0 errors** (1 pre-existing TanStack Table `react-hooks/incompatible-library` warning).
+- **Image & SEO Optimization**:
+  - Resized `JobTrack_Logo_Square.png` (`290.08 KB`) to `JobTrack_Logo_Square_128.png` (`33.37 KB`, ~88.5% reduction) in `frontend/src/layouts/Layout.jsx`.
+  - Added `<meta name="description" ...>` in `frontend/index.html` and `frontend/public/robots.txt`.
+- **Linting**: `eslint` on modified files passed with **0 new errors** (1 pre-existing `react-hooks/set-state-in-effect` in `Layout.jsx`, 1 pre-existing `react-hooks/incompatible-library` warning in `Applications.jsx`).
 
 ### Pending / Partial
-- **Lighthouse Audit**: Performance measured at **79 (initial test)**; 90+ target not yet achieved.
+- **Lighthouse Audit**: Performance measured at **79 (initial test)** (Accessibility: 90, Best Practices: 100, SEO: 83, FCP: 1.9s, LCP: 5.0s, TBT: 110ms, CLS: 0.059); 90+ Performance target not yet re-verified in Chrome DevTools after the logo/SEO optimizations.
 - **React DevTools Profiler**: Interactive profiling in Chrome DevTools was not run in this terminal session.

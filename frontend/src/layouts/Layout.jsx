@@ -20,7 +20,7 @@ import useAuth from '../hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import NotificationBell from '../components/common/NotificationBell';
 
-import jobTrackLogo from '@/assets/JobTrack_Logo_Square.png';
+import jobTrackLogo from '@/assets/JobTrack_Logo_Square_80.png';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -39,6 +39,9 @@ function LogoMark() {
       <img
         src={jobTrackLogo}
         alt="JobTrack Logo"
+        width="40"
+        height="40"
+        decoding="async"
         className="h-full w-full object-contain"
       />
     </div>

@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -22,7 +22,9 @@ import {
 } from '../store/applicationStore';
 
 import ApplicationCard from "../components/applications/ApplicationCard";
-import ApplicationForm from "../components/applications/ApplicationForm";
+const ApplicationForm = lazy(
+  () => import('../components/applications/ApplicationForm'),
+);
 
 import { Button } from '@/components/ui/button';
 import {
@@ -226,7 +228,11 @@ function Dashboard() {
             </DialogDescription>
           </DialogHeader>
 
-          <ApplicationForm onSuccess={handleApplicationAdded} />
+          {dialogOpen && (
+            <Suspense fallback={null}>
+              <ApplicationForm onSuccess={handleApplicationAdded} />
+            </Suspense>
+          )}
         </DialogContent>
       </Dialog>
 
