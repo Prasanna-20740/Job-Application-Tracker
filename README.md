@@ -932,3 +932,27 @@ GitHub: https://github.com/Prasanna-20740/Job-Application-Tracker
 **Built with Python, Flask, React, PostgreSQL, Redis, and Docker.**
 
 *This project is being developed incrementally as a practical full-stack software engineering project.*
+
+
+---
+
+## Day 35 – React Advanced Performance Optimization
+
+### Completed
+- **Applications Table Pagination**: `frontend/src/pages/Applications.jsx` retains the original TanStack Table pagination with **10 applications per page** (`PAGE_SIZE = 10`), preserving search, sorting, row selection, CSV export, and resume upload/delete.
+- **React Rendering Optimization**:
+  - Wrapped `ApplicationCard`, `StatusBadge`, and `ProfileDetailCard` with `React.memo`.
+  - Added `useCallback` (`handleStatusChange`, `handleCardStatusChange` in `Dashboard.jsx`; `loadProfile` in `Profile.jsx`) and `useMemo` (`initials`, `details` in `Profile.jsx`) to avoid unnecessary re-renders.
+- **Route-Level Code Splitting**: Lazy-loaded route pages using `React.lazy` and `Suspense` (`PageLoading`), preserving `ErrorBoundary` and `PrivateRoute` in `frontend/src/App.jsx`.
+- **Production Build (`npm run build`)**: Succeeded cleanly:
+  - Initial route JS (`index-*.js`): **104.53 KB gzip** (target: `< 250 KB`)
+  - `Analytics-*.js`: **135.14 KB gzip** (lazy-loaded on `/analytics` only)
+  - `ApplicationForm-*.js`: **41.39 KB gzip**
+  - `ApplicationCard-*.js`: **27.28 KB gzip**
+  - `Applications-*.js`: **23.04 KB gzip**
+  - `Dashboard-*.js`: **3.14 KB gzip**
+- **Linting**: `eslint` on modified files passed with **0 errors** (1 pre-existing TanStack Table `react-hooks/incompatible-library` warning).
+
+### Pending / Partial
+- **Lighthouse Audit**: Performance measured at **79 (initial test)**; 90+ target not yet achieved.
+- **React DevTools Profiler**: Interactive profiling in Chrome DevTools was not run in this terminal session.

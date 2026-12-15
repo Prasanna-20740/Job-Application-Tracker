@@ -32,11 +32,9 @@ export default function NotFound() {
             Go Back
           </Button>
 
-          <Button asChild>
-            <Link to="/dashboard">
-              <Home className="mr-2 size-4" />
-              Go to Dashboard
-            </Link>
+          <Button render={<Link to="/dashboard" />}>
+            <Home className="mr-2 size-4" />
+            Go to Dashboard
           </Button>
         </div>
       </div>

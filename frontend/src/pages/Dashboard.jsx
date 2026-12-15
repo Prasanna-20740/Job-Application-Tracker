@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -159,15 +159,25 @@ function Dashboard() {
   }
 
   // Update application status
-  async function handleStatusChange(applicationId, newStatus) {
-    const success = await updateStatus(applicationId, newStatus);
+  const handleStatusChange = useCallback(
+    async (applicationId, newStatus) => {
+      const success = await updateStatus(applicationId, newStatus);
 
-    if (success) {
-      toast.success('Application status updated successfully');
-    } else {
-      toast.error('Failed to update application status');
-    }
-  }
+      if (success) {
+        toast.success('Application status updated successfully');
+      } else {
+        toast.error('Failed to update application status');
+      }
+    },
+    [updateStatus],
+  );
+
+  const handleCardStatusChange = useCallback(
+    (newStatus, applicationId) => {
+      handleStatusChange(applicationId, newStatus);
+    },
+    [handleStatusChange],
+  );
 
   // Handle successful application creation
   function handleApplicationAdded() {
@@ -390,9 +400,7 @@ function Dashboard() {
                 <ApplicationCard
                   key={application.id}
                   application={application}
-                  onStatusChange={(newStatus) =>
-                    handleStatusChange(application.id, newStatus)
-                  }
+                  onStatusChange={handleCardStatusChange}
                 />
               ))}
             </div>

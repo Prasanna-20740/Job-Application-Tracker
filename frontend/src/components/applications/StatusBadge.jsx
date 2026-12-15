@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import PropTypes from 'prop-types';
 import Badge from '../common/Badge';
 
@@ -20,4 +21,4 @@ StatusBadge.propTypes = {
   status: PropTypes.string.isRequired,
 };
 
-export default StatusBadge;
+export default memo(StatusBadge);

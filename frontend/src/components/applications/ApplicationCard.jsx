@@ -1,4 +1,5 @@
 
+import { memo } from 'react';
 import PropTypes from 'prop-types';
 import { Building2, CalendarDays, BriefcaseBusiness } from 'lucide-react';
 
@@ -82,7 +83,7 @@ function ApplicationCard({ application, onStatusChange }) {
 
         <Select
           value={application.status}
-          onValueChange={onStatusChange}
+          onValueChange={(newStatus) => onStatusChange(newStatus, application.id)}
         >
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -112,4 +113,4 @@ ApplicationCard.propTypes = {
   onStatusChange: PropTypes.func.isRequired,
 };
 
-export default ApplicationCard;
+export default memo(ApplicationCard);
