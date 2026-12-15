@@ -1,6 +1,15 @@
 
 import { useEffect, useState } from 'react';
-import { Search, MapPin, BriefcaseBusiness, ExternalLink, LoaderCircle } from 'lucide-react';
+import {
+  Search,
+  MapPin,
+  BriefcaseBusiness,
+  ExternalLink,
+  LoaderCircle,
+  SearchX,
+  Sparkles,
+  RefreshCw,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { searchJobs } from '../services/jobSearchService';
@@ -170,21 +179,84 @@ export default function JobSearch() {
         </div>
       )}
 
-      {error && (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+{error && (
+  <div className="flex flex-col items-center rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center">
+    <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-destructive/10">
+      <SearchX className="size-7 text-destructive" />
+    </div>
 
-      {!loading && !error && searched && jobs.length === 0 && (
-        <div className="rounded-xl border border-dashed p-10 text-center">
-          <BriefcaseBusiness className="mx-auto size-10 text-muted-foreground" />
-          <p className="mt-3 font-medium">No jobs found</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Try another keyword or location.
-          </p>
-        </div>
-      )}
+    <h3 className="font-semibold">Unable to find jobs</h3>
+
+    <p className="mt-2 max-w-md text-sm text-muted-foreground">
+      {error}
+    </p>
+
+    <Button
+      variant="outline"
+      className="mt-5"
+      onClick={() => {
+        setError('');
+        setSearched(false);
+        setKeyword((current) => `${current}`);
+      }}
+    >
+      <RefreshCw className="mr-2 size-4" />
+      Try Again
+    </Button>
+  </div>
+)}
+
+{!loading && !error && searched && jobs.length === 0 && (
+  <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
+    <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-muted">
+      <SearchX className="size-8 text-muted-foreground" />
+    </div>
+
+    <h3 className="text-lg font-semibold">
+      No jobs found
+    </h3>
+
+    <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+      We couldn't find jobs matching "{keyword}" in "{location}".
+      Try a different job title or location.
+    </p>
+
+    <Button
+      variant="outline"
+      className="mt-5"
+      onClick={() => {
+        setKeyword('');
+        setLocation('');
+      }}
+    >
+      <RefreshCw className="mr-2 size-4" />
+      Clear Search
+    </Button>
+  </div>
+)}
+
+{!loading && !error && !searched && jobs.length === 0 && (
+  <div className="flex flex-col items-center rounded-xl border border-dashed border-border bg-card px-6 py-14 text-center">
+    <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-primary/10">
+      <Sparkles className="size-8 text-primary" />
+    </div>
+
+    <h3 className="text-lg font-semibold">
+      Discover Your Next Opportunity
+    </h3>
+
+    <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+      Search for jobs by role and location.
+      Explore opportunities and add interesting jobs
+      directly to your application tracker.
+    </p>
+
+    <p className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-primary">
+      <Search className="size-4" />
+      Start searching to discover jobs
+    </p>
+  </div>
+)}
 
       {/* Job cards */}
       <div className="grid gap-4">

@@ -18,7 +18,6 @@ import {
 
 import useAuth from '../hooks/useAuth';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { Toaster } from '@/components/ui/sonner';
 import NotificationBell from '../components/common/NotificationBell';
 
 import jobTrackLogo from '@/assets/JobTrack_Logo_Square.png';
@@ -238,7 +237,6 @@ function Layout() {
   return (
     <div className="min-h-dvh w-full overflow-x-hidden bg-background text-foreground">
 
-      <Toaster position="top-right" richColors closeButton />
 
       {/* Tablet + Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-16 border-r border-white/10 shadow-lg md:block lg:w-64">

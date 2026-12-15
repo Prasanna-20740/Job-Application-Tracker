@@ -24,6 +24,13 @@ import {
 
 import { toast } from 'sonner';
 
+import {
+  BriefcaseBusiness,
+  SearchX,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
+
 const PAGE_SIZE = 10;
 
 async function fetchAllApplications() {
@@ -420,16 +427,72 @@ export default function Applications() {
                         ))}
                       </TableRow>
                     ))
+
                   ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={columns.length}
-                        className="h-24 text-center"
-                      >
-                        No applications found.
-                      </TableCell>
-                    </TableRow>
-                  )}
+  <TableRow>
+    <TableCell
+      colSpan={columns.length}
+      className="p-0"
+    >
+      {data.length === 0 ? (
+        <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+          <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary/10">
+            <BriefcaseBusiness className="h-8 w-8 text-primary" />
+          </div>
+
+          <h3 className="text-lg font-semibold">
+            No applications yet
+          </h3>
+
+          <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+            Start tracking your job search journey.
+            Add your first application to manage its status,
+            resume and interview progress.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              document
+                .querySelector('main')
+                ?.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            className="mt-5 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            Add Your First Application
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
+            <SearchX className="h-7 w-7 text-muted-foreground" />
+          </div>
+
+          <h3 className="text-base font-semibold">
+            No matching applications
+          </h3>
+
+          <p className="mt-2 text-sm text-muted-foreground">
+            No company matches "{globalFilter}".
+            Try another search keyword.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => setGlobalFilter('')}
+            className="mt-4 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Clear Search
+          </button>
+        </div>
+      )}
+    </TableCell>
+  </TableRow>
+)}
+
                 </TableBody>
               </Table>
             </div>

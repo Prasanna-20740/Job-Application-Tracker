@@ -8,6 +8,35 @@ const api = axios.create({
   },
 });
 
+// Centralized API error messages
+export function getApiErrorMessage(error) {
+  if (!error.response) {
+    return 'Unable to connect to the server. Please check your internet connection.';
+  }
+
+  const status = error.response.status;
+
+  const messages = {
+    400: 'Invalid request. Please check your input.',
+    401: 'Your session has expired. Please log in again.',
+    403: 'You do not have permission to perform this action.',
+    404: 'The requested resource was not found.',
+    409: 'This request conflicts with existing data.',
+    422: 'Please check the submitted information.',
+    429: 'Too many requests. Please try again later.',
+    500: 'Internal server error. Please try again later.',
+    502: 'The server is temporarily unavailable.',
+    503: 'Service is temporarily unavailable. Please try again later.',
+  };
+
+  return (
+    error.response.data?.message ||
+    error.response.data?.error ||
+    messages[status] ||
+    'Something went wrong. Please try again.'
+  );
+}
+
 // Attach access token to API requests
 api.interceptors.request.use(
   (config) => {
@@ -35,59 +64,74 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    // Handle unauthorized requests using the existing refresh flow
     if (
-      error.response?.status !== 401 ||
-      !originalRequest ||
-      originalRequest._retry ||
-      originalRequest.url?.includes('/auth/refresh') ||
-      originalRequest.url?.includes('/auth/login') ||
-      originalRequest.url?.includes('/auth/logout')
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes('/auth/refresh') &&
+      !originalRequest.url?.includes('/auth/login') &&
+      !originalRequest.url?.includes('/auth/logout')
     ) {
-      return Promise.reject(error);
-    }
+      const refreshToken = sessionStorage.getItem('refresh_token');
 
-    const refreshToken = sessionStorage.getItem('refresh_token');
-
-    if (!refreshToken) {
-      clearAuthSession();
-      return Promise.reject(error);
-    }
-
-    originalRequest._retry = true;
-
-    try {
-      if (!refreshPromise) {
-        refreshPromise = api
-          .post(
-            '/auth/refresh',
-            {},
-            {
-              headers: {
-                Authorization: `Bearer ${refreshToken}`,
-              },
-            },
-          )
-          .then((response) => {
-            const newAccessToken = response.data.access_token;
-
-            sessionStorage.setItem('access_token', newAccessToken);
-
-            return newAccessToken;
-          })
-          .finally(() => {
-            refreshPromise = null;
-          });
+      if (!refreshToken) {
+        clearAuthSession();
+        error.userMessage = getApiErrorMessage(error);
+        return Promise.reject(error);
       }
 
-      const newAccessToken = await refreshPromise;
+      originalRequest._retry = true;
 
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+      try {
+        if (!refreshPromise) {
+          refreshPromise = api
+            .post(
+              '/auth/refresh',
+              {},
+              {
+                headers: {
+                  Authorization: `Bearer ${refreshToken}`,
+                },
+              },
+            )
+            .then((response) => {
+              const newAccessToken = response.data.access_token;
 
-      return api(originalRequest);
-    } catch (refreshError) {
-      clearAuthSession();
-      return Promise.reject(refreshError);
+              sessionStorage.setItem('access_token', newAccessToken);
+
+              return newAccessToken;
+            })
+            .finally(() => {
+              refreshPromise = null;
+            });
+        }
+
+        const newAccessToken = await refreshPromise;
+
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+        return api(originalRequest);
+      } catch (refreshError) {
+        clearAuthSession();
+        refreshError.userMessage = getApiErrorMessage(refreshError);
+        return Promise.reject(refreshError);
+      }
     }
+
+    // Attach a consistent message to every API error
+    error.userMessage = getApiErrorMessage(error);
+
+    // Log unexpected server and network errors
+    if (error.response?.status >= 500 || !error.response) {
+      console.error('API Error:', {
+        message: error.userMessage,
+        status: error.response?.status,
+        url: originalRequest?.url,
+      });
+    }
+
+    return Promise.reject(error);
   },
 );
 
