@@ -1,7 +1,9 @@
 
 from datetime import date, timedelta, datetime
 from enum import Enum
+import hashlib
 import logging
+import secrets
 import os
 import re
 import uuid
@@ -312,6 +314,7 @@ class ApplicationStatus(Enum):
 
 class Role(Enum):
     USER = "USER"
+    HR = "HR"
     ADMIN = "ADMIN"
 
 # --------------------------------------------------
@@ -358,6 +361,13 @@ class User(db.Model):
     default=Role.USER
     )
 
+    approval_status = db.Column(
+        db.String(20),
+        nullable=False,
+        default="APPROVED",
+        server_default="APPROVED"
+    )
+
     applications = db.relationship(
         "JobApplication",
         backref="user",
@@ -368,8 +378,48 @@ class User(db.Model):
         return {
             "id": self.id,
             "username": self.username,
-            "email": self.email
+            "email": self.email,
+            "role": self.role.value if self.role else Role.USER.value,
+            "approval_status": self.approval_status or "APPROVED"
         }
+
+class HRRegistration(db.Model):
+    __tablename__ = "hr_registrations"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), unique=True, nullable=False)
+    company_name = db.Column(db.String(200), nullable=False)
+    cin_number = db.Column(db.String(21), unique=True, nullable=True)
+    company_type = db.Column(db.String(50), nullable=False)
+    company_address = db.Column(db.Text, nullable=False)
+    hr_name = db.Column(db.String(120), nullable=False)
+    approval_status = db.Column(db.String(20), nullable=False, default="PENDING")
+    reference_token_hash = db.Column(db.String(64), unique=True, nullable=False)
+    submitted_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    reviewed_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    reviewed_at = db.Column(db.DateTime, nullable=True)
+    rejection_reason = db.Column(db.Text, nullable=True)
+
+    user = db.relationship("User", foreign_keys=[user_id], backref=db.backref("hr_registration", uselist=False))
+    reviewer = db.relationship("User", foreign_keys=[reviewed_by])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "company_name": self.company_name,
+            "cin_number": self.cin_number,
+            "company_type": self.company_type,
+            "company_address": self.company_address,
+            "hr_name": self.hr_name,
+            "hr_email": self.user.email if self.user else None,
+            "approval_status": self.approval_status,
+            "submitted_at": self.submitted_at.isoformat() if self.submitted_at else None,
+            "reviewed_by": self.reviewed_by,
+            "reviewed_at": self.reviewed_at.isoformat() if self.reviewed_at else None,
+            "rejection_reason": self.rejection_reason,
+        }
+
 
 # --------------------------------------------------
 # Token Blocklist Model
@@ -1141,8 +1191,18 @@ def login():
             "error": "Invalid email or password"
         }), 401
 
+    if user.role == Role.HR and user.approval_status != "APPROVED":
+        if user.approval_status == "REJECTED":
+            return jsonify({
+                "error": "Your HR registration was rejected. Please contact support."
+            }), 403
+        return jsonify({
+            "error": "Your HR account is pending Admin verification."
+        }), 403
+
     access_token = create_access_token(
-        identity=str(user.id)
+        identity=str(user.id),
+        additional_claims={"role": user.role.value}
     )
 
     refresh_token = create_refresh_token(
@@ -1161,15 +1221,305 @@ def login():
 def refresh():
 
     current_user_id = get_jwt_identity()
+    user = db.session.get(User, int(current_user_id))
+
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    if user.role == Role.HR and user.approval_status != "APPROVED":
+        return jsonify({"error": "HR account is not approved"}), 403
 
     new_access_token = create_access_token(
-        identity=current_user_id
+        identity=current_user_id,
+        additional_claims={"role": user.role.value}
     )
 
     return jsonify({
         "message": "Access token refreshed successfully",
-        "access_token": new_access_token
+        "access_token": new_access_token,
+        "user": user.to_dict()
     }), 200
+
+
+def role_required(*allowed_roles):
+    """Verify the authenticated user's database role."""
+    def decorator(fn):
+        @wraps(fn)
+        @jwt_required()
+        def wrapper(*args, **kwargs):
+            current_user_id = get_jwt_identity()
+            user = db.session.get(User, int(current_user_id))
+
+            if not user:
+                return jsonify({"error": "User not found"}), 404
+
+            if user.role == Role.HR and user.approval_status != "APPROVED":
+                return jsonify({"error": "HR account is not approved"}), 403
+
+            if user.role not in allowed_roles:
+                return jsonify({"error": "Forbidden: insufficient permissions"}), 403
+
+            return fn(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+@app.route("/api/admin/dashboard", methods=["GET"])
+@role_required(Role.ADMIN)
+def admin_dashboard():
+    total_users = User.query.count()
+    total_applications = JobApplication.query.count()
+    return jsonify({
+        "total_users": total_users,
+        "total_applications": total_applications
+    }), 200
+
+
+@app.route("/api/hr/dashboard", methods=["GET"])
+@role_required(Role.ADMIN, Role.HR)
+def hr_dashboard():
+    total_applications = JobApplication.query.count()
+    return jsonify({
+        "total_applications": total_applications
+    }), 200
+
+
+@app.route("/api/admin/users", methods=["GET"])
+@role_required(Role.ADMIN)
+def admin_list_users():
+    users = User.query.order_by(User.id.asc()).all()
+    result = []
+    for u in users:
+        item = u.to_dict()
+        if u.hr_registration:
+            item["hr_details"] = u.hr_registration.to_dict()
+        result.append(item)
+    return jsonify({
+        "users": result
+    }), 200
+
+
+@app.route("/api/hr/applications", methods=["GET"])
+@role_required(Role.ADMIN, Role.HR)
+def hr_list_applications():
+    apps = JobApplication.query.order_by(JobApplication.id.desc()).limit(100).all()
+    return jsonify({
+        "applications": [
+            {
+                "id": a.id,
+                "company": a.company,
+                "role": a.role,
+                "status": a.status.value if a.status else "APPLIED",
+                "applied_date": a.applied_date.isoformat() if a.applied_date else None,
+            }
+            for a in apps
+        ]
+    }), 200
+
+
+CIN_REGEX = re.compile(r"^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$")
+CIN_REQUIRED_TYPES = {"Private Limited", "Public Limited"}
+ALLOWED_COMPANY_TYPES = {
+    "Private Limited",
+    "Public Limited",
+    "LLP",
+    "Partnership",
+    "Proprietorship",
+    "Other",
+}
+
+
+def _hash_reference_token(raw_token):
+    return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+
+
+@app.route("/api/auth/register-hr", methods=["POST"])
+def register_hr():
+    data = request.get_json(silent=True) or {}
+
+    company_name = (data.get("company_name") or "").strip()
+    company_type = (data.get("company_type") or "").strip()
+    company_address = (data.get("company_address") or "").strip()
+    cin_number = (data.get("cin_number") or "").strip().upper() or None
+    hr_name = (data.get("hr_name") or "").strip()
+    hr_email = (data.get("hr_email") or "").strip().lower()
+    password = data.get("password") or ""
+
+    if not all([company_name, company_type, company_address, hr_name, hr_email, password]):
+        return jsonify({"error": "All required fields must be provided"}), 400
+
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", hr_email):
+        return jsonify({"error": "Invalid email address"}), 400
+
+    if len(password) < 8:
+        return jsonify({"error": "Password must be at least 8 characters"}), 400
+
+    if company_type not in ALLOWED_COMPANY_TYPES:
+        return jsonify({"error": "Invalid company type"}), 400
+
+    if company_type in CIN_REQUIRED_TYPES and not cin_number:
+        return jsonify({"error": "CIN number is required for Private Limited and Public Limited companies"}), 400
+
+    if cin_number and not CIN_REGEX.match(cin_number):
+        return jsonify({"error": "Invalid CIN format (expected 21-character MCA CIN)"}), 400
+
+    if User.query.filter_by(email=hr_email).first():
+        return jsonify({"error": "Email is already registered"}), 409
+
+    if cin_number and HRRegistration.query.filter_by(cin_number=cin_number).first():
+        return jsonify({"error": "CIN number is already registered"}), 409
+
+    raw_token = secrets.token_urlsafe(24)
+    token_hash = _hash_reference_token(raw_token)
+    base_username = hr_email.split("@")[0][:80]
+    unique_username = f"{base_username}_{secrets.token_hex(3)}"
+
+    try:
+        user = User(
+            username=unique_username,
+            email=hr_email,
+            password_hash=generate_password_hash(password),
+            role=Role.HR,
+            approval_status="PENDING",
+        )
+        db.session.add(user)
+        db.session.flush()
+
+        reg = HRRegistration(
+            user_id=user.id,
+            company_name=company_name,
+            cin_number=cin_number,
+            company_type=company_type,
+            company_address=company_address,
+            hr_name=hr_name,
+            approval_status="PENDING",
+            reference_token_hash=token_hash,
+        )
+        db.session.add(reg)
+        db.session.commit()
+
+        return jsonify({
+            "message": "Your HR registration has been submitted successfully. Your account is pending Admin verification. You will be able to log in after approval.",
+            "reference_token": raw_token,
+            "approval_status": "PENDING",
+        }), 201
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Registration failed due to a conflict or server error"}), 409
+
+
+@app.route("/api/auth/registration-status", methods=["GET"])
+def check_hr_registration_status():
+    raw_token = (request.args.get("token") or "").strip()
+    if not raw_token:
+        return jsonify({"error": "Registration reference token is required"}), 400
+
+    token_hash = _hash_reference_token(raw_token)
+    reg = HRRegistration.query.filter_by(reference_token_hash=token_hash).first()
+    if not reg:
+        return jsonify({"error": "Invalid registration reference token"}), 404
+
+    return jsonify({
+        "approval_status": reg.approval_status,
+        "rejection_reason": reg.rejection_reason if reg.approval_status == "REJECTED" else None,
+        "submitted_at": reg.submitted_at.isoformat() if reg.submitted_at else None,
+    }), 200
+
+
+@app.route("/api/admin/hr-requests", methods=["GET"])
+@role_required(Role.ADMIN)
+def admin_list_hr_requests():
+    status_filter = (request.args.get("status") or "").strip().upper()
+    query = HRRegistration.query.order_by(HRRegistration.submitted_at.desc())
+    if status_filter in {"PENDING", "APPROVED", "REJECTED"}:
+        query = query.filter_by(approval_status=status_filter)
+
+    requests_list = query.all()
+    all_regs = HRRegistration.query.all()
+    summary = {
+        "total": len(all_regs),
+        "pending": sum(1 for r in all_regs if r.approval_status == "PENDING"),
+        "approved": sum(1 for r in all_regs if r.approval_status == "APPROVED"),
+        "rejected": sum(1 for r in all_regs if r.approval_status == "REJECTED"),
+    }
+
+    return jsonify({
+        "summary": summary,
+        "requests": [r.to_dict() for r in requests_list],
+    }), 200
+
+
+@app.route("/api/admin/hr-requests/<int:request_id>", methods=["GET"])
+@role_required(Role.ADMIN)
+def admin_get_hr_request(request_id):
+    reg = db.session.get(HRRegistration, request_id)
+    if not reg:
+        return jsonify({"error": "HR registration request not found"}), 404
+    return jsonify({"request": reg.to_dict()}), 200
+
+
+@app.route("/api/admin/hr-requests/<int:request_id>/approve", methods=["POST"])
+@role_required(Role.ADMIN)
+def admin_approve_hr_request(request_id):
+    reg = db.session.get(HRRegistration, request_id)
+    if not reg:
+        return jsonify({"error": "HR registration request not found"}), 404
+
+    if reg.approval_status != "PENDING":
+        return jsonify({"error": f"Request has already been {reg.approval_status.lower()}"}), 409
+
+    admin_id = int(get_jwt_identity())
+    now = datetime.utcnow()
+    try:
+        reg.approval_status = "APPROVED"
+        reg.reviewed_by = admin_id
+        reg.reviewed_at = now
+        if reg.user:
+            reg.user.approval_status = "APPROVED"
+        db.session.commit()
+        return jsonify({
+            "message": "HR registration approved successfully",
+            "request": reg.to_dict(),
+        }), 200
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Failed to approve HR registration"}), 500
+
+
+@app.route("/api/admin/hr-requests/<int:request_id>/reject", methods=["POST"])
+@role_required(Role.ADMIN)
+def admin_reject_hr_request(request_id):
+    reg = db.session.get(HRRegistration, request_id)
+    if not reg:
+        return jsonify({"error": "HR registration request not found"}), 404
+
+    if reg.approval_status != "PENDING":
+        return jsonify({"error": f"Request has already been {reg.approval_status.lower()}"}), 409
+
+    data = request.get_json(silent=True) or {}
+    reason = (data.get("rejection_reason") or "").strip()
+    if not reason:
+        return jsonify({"error": "Rejection reason is required"}), 400
+
+    admin_id = int(get_jwt_identity())
+    now = datetime.utcnow()
+    try:
+        reg.approval_status = "REJECTED"
+        reg.rejection_reason = reason
+        reg.reviewed_by = admin_id
+        reg.reviewed_at = now
+        if reg.user:
+            reg.user.approval_status = "REJECTED"
+        db.session.commit()
+        return jsonify({
+            "message": "HR registration rejected",
+            "request": reg.to_dict(),
+        }), 200
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Failed to reject HR registration"}), 500
 
 @app.route("/api/auth/logout", methods=["POST"])
 @jwt_required()
@@ -1634,6 +1984,7 @@ def get_users():
 # --------------------------------------------------
 
 @app.route("/admin/users/<int:user_id>", methods=["DELETE"])
+@app.route("/api/admin/users/<int:user_id>", methods=["DELETE"])
 @admin_required
 def admin_delete_user(user_id):
 
@@ -1699,7 +2050,8 @@ def admin_delete_user(user_id):
             action="DELETE_USER",
             target=target_user,
             details={
-                "deleted_applications": len(applications)
+                "deleted_applications": len(applications),
+                "reason": (request.get_json(silent=True) or {}).get("reason", "")
             }
         )
 

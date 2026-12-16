@@ -60,10 +60,12 @@ export default function JobSearch() {
     const trimmedLocation = location.trim();
 
     if (!trimmedKeyword || !trimmedLocation) {
-      setJobs([]);
-      setSearched(false);
-      setError('');
-      return undefined;
+      const resetTimer = setTimeout(() => {
+        setJobs([]);
+        setSearched(false);
+        setError('');
+      }, 0);
+      return () => clearTimeout(resetTimer);
     }
 
     let cancelled = false;

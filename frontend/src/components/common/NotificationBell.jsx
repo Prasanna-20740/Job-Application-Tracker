@@ -52,7 +52,10 @@ export default function NotificationBell() {
   }, []);
 
   useEffect(() => {
-    loadNotifications();
+    const timer = setTimeout(() => {
+      loadNotifications();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadNotifications]);
 
   useNotificationStream(handleNewNotification);
@@ -70,7 +73,7 @@ export default function NotificationBell() {
       );
 
       setUnreadCount((previous) => Math.max(0, previous - 1));
-    } catch (error) {
+    } catch {
       toast.error('Unable to mark notification as read');
     }
   };
@@ -85,7 +88,7 @@ export default function NotificationBell() {
 
       setUnreadCount(0);
       toast.success('All notifications marked as read');
-    } catch (error) {
+    } catch {
       toast.error('Unable to update notifications');
     }
   };

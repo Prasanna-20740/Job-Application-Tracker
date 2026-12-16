@@ -1,7 +1,6 @@
 
 import {
   memo,
-  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -56,23 +55,25 @@ function Profile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Stable profile loading function
-  const loadProfile = useCallback(async () => {
-    try {
-      const response = await getSettings();
-      setUser(response.user);
-    } catch (error) {
-      toast.error(
-        error.response?.data?.error ?? 'Unable to load profile'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   useEffect(() => {
-    loadProfile();
-  }, [loadProfile]);
+    let active = true;
+    async function init() {
+      try {
+        const response = await getSettings();
+        if (active) setUser(response.user);
+      } catch (error) {
+        toast.error(
+          error.response?.data?.error ?? 'Unable to load profile'
+        );
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Memoized profile initials
   const initials = useMemo(() => {

@@ -18,6 +18,14 @@ server: {
       target: 'http://127.0.0.1:5003',
       changeOrigin: true,
     },
+    '/api/admin': {
+      target: 'http://127.0.0.1:5003',
+      changeOrigin: true,
+    },
+    '/api/hr': {
+      target: 'http://127.0.0.1:5003',
+      changeOrigin: true,
+    },
     '/api/analytics': {
       target: 'http://127.0.0.1:5003',
       changeOrigin: true,

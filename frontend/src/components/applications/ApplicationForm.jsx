@@ -73,11 +73,14 @@ export default function ApplicationForm({ onSuccess, initialData }) {
     };
 
     reset(formValues);
-    setCompany(formValues.company);
-    setSelectedResume(null);
-    setFileError('');
-    setSubmitError('');
-    setSuccessMessage('');
+    const timer = setTimeout(() => {
+      setCompany(formValues.company);
+      setSelectedResume(null);
+      setFileError('');
+      setSubmitError('');
+      setSuccessMessage('');
+    }, 0);
+    return () => clearTimeout(timer);
   }, [initialData, reset]);
 
   function handleResumeChange(event) {
@@ -153,7 +156,7 @@ export default function ApplicationForm({ onSuccess, initialData }) {
           );
 
           resumeUploaded = true;
-        } catch (error) {
+        } catch {
           setSubmitError(
             'Application created, but resume upload failed. You can upload it from the Applications table.',
           );
@@ -194,7 +197,7 @@ export default function ApplicationForm({ onSuccess, initialData }) {
   return (
     <section className="w-full">
       <form
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={(event) => handleSubmit(onSubmit)(event)}
         noValidate
         className="space-y-5"
       >

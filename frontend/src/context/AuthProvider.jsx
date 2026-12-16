@@ -85,6 +85,13 @@ export function AuthProvider({ children }) {
           'access_token',
           response.data.access_token,
         );
+        if (response.data?.user) {
+          sessionStorage.setItem(
+            'user',
+            JSON.stringify(response.data.user),
+          );
+          setUser(response.data.user);
+        }
       } catch {
         sessionStorage.removeItem('access_token');
         sessionStorage.removeItem('refresh_token');

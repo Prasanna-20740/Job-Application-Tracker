@@ -41,11 +41,14 @@ export default function ResumeUpload({
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    setUploadedFile(
-      resumePath
-        ? { name: getFileName(resumePath), size: null }
-        : null,
-    );
+    const timer = setTimeout(() => {
+      setUploadedFile(
+        resumePath
+          ? { name: getFileName(resumePath), size: null }
+          : null,
+      );
+    }, 0);
+    return () => clearTimeout(timer);
   }, [resumePath]);
 
   async function handleDrop(acceptedFiles) {

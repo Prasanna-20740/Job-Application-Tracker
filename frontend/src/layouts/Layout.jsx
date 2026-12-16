@@ -23,14 +23,14 @@ import NotificationBell from '../components/common/NotificationBell';
 import jobTrackLogo from '@/assets/JobTrack_Logo_Square_80.png';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/applications', label: 'Applications', icon: Briefcase },
-  { to: '/job-search', label: 'Job Search', icon: Search },
-  { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/profile', label: 'My Profile', icon: UserRound },
-  { to: '/settings', label: 'Settings', icon: Settings },
-  { to: '/components-demo', label: 'Components Demo', icon: Shapes },
+  { to: '/', label: 'Home', icon: Home, end: true, roles: ['ADMIN', 'USER'] },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'USER'] },
+  { to: '/applications', label: 'Applications', icon: Briefcase, roles: ['ADMIN', 'USER'] },
+  { to: '/job-search', label: 'Job Search', icon: Search, roles: ['ADMIN', 'USER'] },
+  { to: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['ADMIN', 'USER'] },
+  { to: '/profile', label: 'My Profile', icon: UserRound, roles: ['ADMIN', 'USER'] },
+  { to: '/settings', label: 'Settings', icon: Settings, roles: ['ADMIN', 'USER'] },
+  { to: '/components-demo', label: 'Components Demo', icon: Shapes, roles: ['ADMIN', 'USER'] },
 ];
 
 function LogoMark() {
@@ -49,6 +49,9 @@ function LogoMark() {
 }
 
 function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
+  const { user } = useAuth();
+  const role = user?.role || 'USER';
+  const navItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
   const isDrawer = variant === 'drawer';
 
   const showText = isDrawer ? 'block' : 'hidden lg:block';
@@ -98,7 +101,7 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
           Main Menu
         </p>
 
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {navItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -181,14 +184,17 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
 }
 
 function Layout() {
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+
+  const role = user?.role || 'USER';
+  const navItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
 
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const currentPage =
-    NAV_ITEMS.find((item) =>
+    navItems.find((item) =>
       item.end
         ? location.pathname === item.to
         : location.pathname.startsWith(item.to)
@@ -202,11 +208,6 @@ function Layout() {
       navigate('/login', { replace: true });
     }
   }
-
-  // Close drawer when route changes
-  useEffect(() => {
-    setDrawerOpen(false);
-  }, [location.pathname]);
 
   // Close drawer when screen becomes tablet/desktop
   useEffect(() => {
@@ -337,6 +338,15 @@ function Layout() {
             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
               <NotificationBell />
               <ThemeToggle />
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted"
+                aria-label="Logout"
+              >
+                <LogOut className="h-4 w-4" />
+                <span className="hidden sm:inline">Logout</span>
+              </button>
             </div>
           </div>
 

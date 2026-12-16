@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { loginUser } from '../services/authService';
 import useAuth from '../hooks/useAuth';
 import './Login.css';
@@ -12,6 +12,12 @@ const JOURNEY = [
   { id: 'offer', title: 'Offer', detail: 'Waiting for the result', state: 'upcoming' },
 ];
 
+function getDefaultDashboard(role) {
+  if (role === 'ADMIN') return '/admin/dashboard';
+  if (role === 'HR') return '/hr/dashboard';
+  return '/dashboard';
+}
+
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,8 +25,16 @@ export default function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth();
+  const { login, isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
+
+  if (isLoading) {
+    return null;
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to={getDefaultDashboard(user?.role)} replace />;
+  }
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -33,7 +47,15 @@ export default function Login() {
 
       login(data);
       setPassword('');
-      navigate('/dashboard');
+
+      const role = data?.user?.role;
+      if (role === 'ADMIN') {
+        navigate('/admin/dashboard', { replace: true });
+      } else if (role === 'HR') {
+        navigate('/hr/dashboard', { replace: true });
+      } else {
+        navigate('/dashboard', { replace: true });
+      }
     } catch (err) {
       setError(
         err.response?.data?.error ||

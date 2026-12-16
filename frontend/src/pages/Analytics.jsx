@@ -85,8 +85,29 @@ function Analytics() {
   }, []);
 
   useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
+    let active = true;
+    async function init() {
+      try {
+        const data = await getAnalytics();
+        if (active) setAnalytics(data);
+      } catch (err) {
+        console.error('Analytics fetch error:', err);
+        if (active) {
+          setError(
+            err?.response?.status === 401
+              ? 'Session expired. Please log in again.'
+              : 'Unable to load analytics. Please try again.'
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    init();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Loading Skeleton
   if (loading) {

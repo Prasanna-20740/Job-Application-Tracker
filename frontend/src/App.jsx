@@ -4,14 +4,24 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthProvider';
 import PrivateRoute from './components/PrivateRoute';
+import RoleHomeRedirect from './components/RoleHomeRedirect';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import { Toaster } from './components/ui/sonner';
 
 const Layout = lazy(() => import('./layouts/Layout'));
-
-const Home = lazy(() => import('./pages/Home'));
+const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
+const HrLayout = lazy(() => import('./layouts/HrLayout'));
 const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const HRRegistrationStatus = lazy(() => import('./pages/HRRegistrationStatus'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminHRVerification = lazy(() => import('./pages/admin/AdminHRVerification'));
+const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
+const HrDashboard = lazy(() => import('./pages/HrDashboard'));
+const HrApplications = lazy(() => import('./pages/hr/HrApplications'));
+const HrReports = lazy(() => import('./pages/hr/HrReports'));
 const Applications = lazy(() => import('./pages/Applications'));
 const JobSearch = lazy(() => import('./pages/JobSearch'));
 const Analytics = lazy(() => import('./pages/Analytics'));
@@ -42,7 +52,7 @@ function App() {
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            {/* Public Route */}
+            {/* Public Routes */}
             <Route
               path="/login"
               element={
@@ -53,9 +63,163 @@ function App() {
                 </ErrorBoundary>
               }
             />
+            <Route
+              path="/register"
+              element={
+                <ErrorBoundary>
+                  <Suspense fallback={<PageLoading />}>
+                    <Register />
+                  </Suspense>
+                </ErrorBoundary>
+              }
+            />
+            <Route
+              path="/registration-status"
+              element={
+                <ErrorBoundary>
+                  <Suspense fallback={<PageLoading />}>
+                    <HRRegistrationStatus />
+                  </Suspense>
+                </ErrorBoundary>
+              }
+            />
 
-            {/* Protected Routes */}
-            <Route element={<PrivateRoute />}>
+            {/* Admin Portal */}
+            <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
+              <Route
+                element={
+                  <Suspense fallback={<PageLoading />}>
+                    <AdminLayout />
+                  </Suspense>
+                }
+              >
+                <Route
+                  path="/admin/dashboard"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <AdminDashboard />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/users"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <AdminUsers />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/hr-verification"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <AdminHRVerification />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/activity"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <AdminActivity />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/profile"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <Profile />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/settings"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <Settings />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+              </Route>
+            </Route>
+
+            {/* HR Portal */}
+            <Route element={<PrivateRoute allowedRoles={['ADMIN', 'HR']} />}>
+              <Route
+                element={
+                  <Suspense fallback={<PageLoading />}>
+                    <HrLayout />
+                  </Suspense>
+                }
+              >
+                <Route
+                  path="/hr/dashboard"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <HrDashboard />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/hr/applications"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <HrApplications />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/hr/reports"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <HrReports />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/hr/profile"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <Profile />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/hr/settings"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <Settings />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+              </Route>
+            </Route>
+
+            {/* User Portal */}
+            <Route element={<PrivateRoute allowedRoles={['ADMIN', 'USER']} />}>
               <Route
                 element={
                   <Suspense fallback={<PageLoading />}>
@@ -67,9 +231,7 @@ function App() {
                   path="/"
                   element={
                     <ErrorBoundary>
-                      <Suspense fallback={<PageLoading />}>
-                        <Home />
-                      </Suspense>
+                      <RoleHomeRedirect />
                     </ErrorBoundary>
                   }
                 />
