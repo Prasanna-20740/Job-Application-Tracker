@@ -73,10 +73,12 @@ export default function Login() {
       {/* ---------- HERO: BRAND + APPLICATION JOURNEY ---------- */}
       <aside className="jt-hero">
         <header className="jt-brand">
-          <span className="jt-brand-mark" aria-hidden="true">
-            J
-          </span>
-          <span className="jt-brand-name">JobTrack</span>
+          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 'inherit', color: 'inherit', textDecoration: 'none' }}>
+            <span className="jt-brand-mark" aria-hidden="true">
+              J
+            </span>
+            <span className="jt-brand-name">JobTrack</span>
+          </Link>
         </header>
 
         <div className="jt-hero-body">
@@ -108,6 +110,11 @@ export default function Login() {
       {/* ---------- FORM ---------- */}
       <section className="jt-form-side">
         <div className="jt-form-wrap">
+          <div style={{ marginBottom: '1rem' }}>
+            <Link to="/" className="jt-link" style={{ fontSize: '0.875rem', fontWeight: 500 }}>
+              ← Back to Home
+            </Link>
+          </div>
           <div className="jt-intro">
             <h1>Sign in</h1>
             <p>Welcome back. Enter your details to continue.</p>
