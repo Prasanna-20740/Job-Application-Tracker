@@ -421,6 +421,59 @@ class HRRegistration(db.Model):
         }
 
 
+class Job(db.Model):
+    __tablename__ = "jobs"
+
+    id = db.Column(db.Integer, primary_key=True)
+    hr_user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    company_name = db.Column(db.String(200), nullable=False)
+    title = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    required_skills = db.Column(db.Text, nullable=False)
+    experience_level = db.Column(db.String(50), nullable=False)
+    employment_type = db.Column(db.String(50), nullable=False)
+    work_mode = db.Column(db.String(50), nullable=False)
+    location = db.Column(db.String(150), nullable=False)
+    vacancies = db.Column(db.Integer, nullable=False, default=1)
+    min_salary = db.Column(db.Integer, nullable=True)
+    max_salary = db.Column(db.Integer, nullable=True)
+    qualification = db.Column(db.String(200), nullable=True)
+    responsibilities = db.Column(db.Text, nullable=True)
+    benefits = db.Column(db.Text, nullable=True)
+    application_deadline = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="DRAFT", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    published_at = db.Column(db.DateTime, nullable=True)
+
+    hr_user = db.relationship("User", foreign_keys=[hr_user_id])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "hr_user_id": self.hr_user_id,
+            "company_name": self.company_name,
+            "title": self.title,
+            "description": self.description,
+            "required_skills": self.required_skills,
+            "experience_level": self.experience_level,
+            "employment_type": self.employment_type,
+            "work_mode": self.work_mode,
+            "location": self.location,
+            "vacancies": self.vacancies,
+            "min_salary": self.min_salary,
+            "max_salary": self.max_salary,
+            "qualification": self.qualification,
+            "responsibilities": self.responsibilities,
+            "benefits": self.benefits,
+            "application_deadline": self.application_deadline.isoformat() if self.application_deadline else None,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "published_at": self.published_at.isoformat() if self.published_at else None,
+        }
+
+
 # --------------------------------------------------
 # Token Blocklist Model
 # --------------------------------------------------
@@ -590,6 +643,11 @@ class JobApplication(db.Model):
             "status",
             "applied_date"
         ),
+        db.UniqueConstraint(
+            "user_id",
+            "job_id",
+            name="uq_user_job_application"
+        ),
     )
 
     id = db.Column(
@@ -625,6 +683,13 @@ class JobApplication(db.Model):
     notes = db.Column(
         db.Text,
         nullable=True
+    )
+
+    job_id = db.Column(
+        db.Integer,
+        db.ForeignKey("jobs.id"),
+        nullable=True,
+        index=True
     )
 
     user_id = db.Column(
@@ -681,6 +746,20 @@ class JobApplication(db.Model):
         db.DateTime,
         nullable=True
     )
+    hr_notes = db.Column(
+        db.Text,
+        nullable=True
+    )
+    candidate_message = db.Column(
+        db.Text,
+        nullable=True
+    )
+    updated_at = db.Column(
+        db.DateTime,
+        nullable=True,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow
+    )
 
     def to_dict(self):
         return {
@@ -694,7 +773,10 @@ class JobApplication(db.Model):
             ),
             "notes": self.notes,
             "user_id": self.user_id,
-            "resume_path": self.resume_path
+            "job_id": self.job_id,
+            "resume_path": self.resume_path,
+            "resume_filename": os.path.basename(self.resume_path) if self.resume_path else None,
+            "resume_skills": self.resume_skills,
         }
 
 # --------------------------------------------------
@@ -730,6 +812,13 @@ class Interview(db.Model):
     notes = db.Column(
         db.Text,
         nullable=True
+    )
+
+    job_id = db.Column(
+        db.Integer,
+        db.ForeignKey("jobs.id"),
+        nullable=True,
+        index=True
     )
 
     reminder_sent = db.Column(
@@ -775,6 +864,19 @@ class ApplicationStatusHistory(db.Model):
 
     exited_at = db.Column(
         db.DateTime,
+        nullable=True
+    )
+    previous_status = db.Column(
+        db.String(50),
+        nullable=True
+    )
+    changed_by_user_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id"),
+        nullable=True
+    )
+    candidate_message = db.Column(
+        db.Text,
         nullable=True
     )
 
@@ -1280,9 +1382,13 @@ def admin_dashboard():
 @app.route("/api/hr/dashboard", methods=["GET"])
 @role_required(Role.ADMIN, Role.HR)
 def hr_dashboard():
+    current_user_id = int(get_jwt_identity())
+    user = db.session.get(User, current_user_id)
     total_applications = JobApplication.query.count()
+    company_name = user.hr_registration.company_name if user and user.hr_registration else None
     return jsonify({
-        "total_applications": total_applications
+        "total_applications": total_applications,
+        "company_name": company_name,
     }), 200
 
 
@@ -1304,19 +1410,223 @@ def admin_list_users():
 @app.route("/api/hr/applications", methods=["GET"])
 @role_required(Role.ADMIN, Role.HR)
 def hr_list_applications():
-    apps = JobApplication.query.order_by(JobApplication.id.desc()).limit(100).all()
+    current_user_id = int(get_jwt_identity())
+    current_user = db.session.get(User, current_user_id)
+    is_admin = current_user and current_user.role == Role.ADMIN
+
+    search = (request.args.get("search") or "").strip().lower()
+    status_filter = (request.args.get("status") or "").strip().upper()
+    job_id_filter = request.args.get("job_id", type=int)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(50, max(1, request.args.get("per_page", 10, type=int)))
+
+    query = (
+        db.session.query(JobApplication, User, Job)
+        .join(User, JobApplication.user_id == User.id)
+        .outerjoin(Job, JobApplication.job_id == Job.id)
+    )
+    if not is_admin:
+        query = query.filter(Job.hr_user_id == current_user_id)
+
+    if status_filter and status_filter != "ALL":
+        try:
+            query = query.filter(JobApplication.status == ApplicationStatus[status_filter])
+        except KeyError:
+            return jsonify({"error": "Invalid status filter"}), 400
+
+    if job_id_filter:
+        query = query.filter(JobApplication.job_id == job_id_filter)
+
+    if search:
+        pattern = f"%{search}%"
+        query = query.filter(
+            db.or_(
+                JobApplication.role.ilike(pattern),
+                JobApplication.company.ilike(pattern),
+                User.username.ilike(pattern),
+                User.email.ilike(pattern),
+            )
+        )
+
+    total = query.count()
+    rows = (
+        query.order_by(JobApplication.id.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+        .all()
+    )
+
     return jsonify({
         "applications": [
             {
                 "id": a.id,
+                "job_id": a.job_id,
+                "job_title": j.title if j else a.role,
                 "company": a.company,
                 "role": a.role,
+                "candidate_name": u.username,
+                "candidate_email": u.email,
                 "status": a.status.value if a.status else "APPLIED",
                 "applied_date": a.applied_date.isoformat() if a.applied_date else None,
+                "has_resume": bool(a.resume_path),
+                "resume_filename": os.path.basename(a.resume_path) if a.resume_path else None,
+                "hr_notes": a.hr_notes,
             }
-            for a in apps
-        ]
+            for a, u, j in rows
+        ],
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "pages": (total + per_page - 1) // per_page,
+        },
     }), 200
+
+
+def _get_hr_owned_application(app_id, current_user_id):
+    current_user = db.session.get(User, current_user_id)
+    is_admin = current_user and current_user.role == Role.ADMIN
+    row = (
+        db.session.query(JobApplication, User, Job)
+        .join(User, JobApplication.user_id == User.id)
+        .outerjoin(Job, JobApplication.job_id == Job.id)
+        .filter(JobApplication.id == app_id)
+        .first()
+    )
+    if not row:
+        return None, None, None, (jsonify({"error": "Application not found"}), 404)
+    application, applicant, job = row
+    if not is_admin and (not job or job.hr_user_id != current_user_id):
+        return None, None, None, (jsonify({"error": "Forbidden"}), 403)
+    return application, applicant, job, None
+
+
+@app.route("/api/hr/applications/<int:app_id>", methods=["GET"])
+@role_required(Role.ADMIN, Role.HR)
+def hr_get_application_detail(app_id):
+    current_user_id = int(get_jwt_identity())
+    application, applicant, job, err = _get_hr_owned_application(app_id, current_user_id)
+    if err:
+        return err
+
+    parsed_skills = []
+    if application.resume_skills:
+        try:
+            parsed_skills = json.loads(application.resume_skills)
+        except Exception:
+            parsed_skills = [s.strip() for s in str(application.resume_skills).split(",") if s.strip()]
+
+    return jsonify({
+        "application": {
+            "id": application.id,
+            "job_id": application.job_id,
+            "job_title": job.title if job else application.role,
+            "company": application.company,
+            "status": application.status.value if application.status else "APPLIED",
+            "applied_date": application.applied_date.isoformat() if application.applied_date else None,
+            "hr_notes": application.hr_notes or "",
+            "candidate_message": application.candidate_message or "",
+            "has_resume": bool(application.resume_path),
+            "resume_filename": os.path.basename(application.resume_path) if application.resume_path else None,
+            "job": {
+                "title": job.title if job else application.role,
+                "company_name": job.company_name if job else application.company,
+                "description": job.description if job else "",
+                "required_skills": job.required_skills if job else "",
+                "location": job.location if job else "",
+                "work_mode": job.work_mode if job else "",
+                "employment_type": job.employment_type if job else "",
+            },
+            "candidate": {
+                "id": applicant.id,
+                "name": applicant.username,
+                "email": applicant.email,
+            },
+            "parsed_resume": {
+                "skills": parsed_skills,
+                "available": bool(parsed_skills),
+            },
+        }
+    }), 200
+
+
+@app.route("/api/hr/applications/<int:app_id>/status", methods=["PATCH"])
+@role_required(Role.ADMIN, Role.HR)
+def hr_update_application_status(app_id):
+    current_user_id = int(get_jwt_identity())
+    application, _applicant, _job, err = _get_hr_owned_application(app_id, current_user_id)
+    if err:
+        return err
+
+    data = request.get_json(silent=True) or {}
+    new_status = data.get("status")
+    hr_notes = data.get("hr_notes")
+    candidate_message = data.get("candidate_message")
+
+    prev_status = application.status.value if application.status else "APPLIED"
+    status_alias = {
+        "UNDER_REVIEW": "PHONE_SCREEN",
+        "SHORTLISTED": "PHONE_SCREEN",
+        "OFFERED": "OFFER",
+    }
+
+    if new_status is not None:
+        normalized = str(new_status).strip().upper()
+        normalized = status_alias.get(normalized, normalized)
+        try:
+            application.status = ApplicationStatus[normalized]
+        except KeyError:
+            return jsonify({"error": "Invalid application status"}), 400
+
+    if hr_notes is not None:
+        application.hr_notes = str(hr_notes).strip()
+
+    if candidate_message is not None:
+        application.candidate_message = str(candidate_message).strip()
+
+    now = datetime.utcnow()
+    application.updated_at = now
+
+    if new_status is not None or (candidate_message is not None and str(candidate_message).strip()):
+        history = ApplicationStatusHistory(
+            application_id=application.id,
+            status=application.status,
+            previous_status=prev_status,
+            changed_by_user_id=current_user_id,
+            candidate_message=str(candidate_message).strip() if candidate_message is not None else None,
+            entered_at=now,
+        )
+        db.session.add(history)
+
+    db.session.commit()
+    return jsonify({
+        "message": "Application updated successfully",
+        "application": {
+            "id": application.id,
+            "status": application.status.value if application.status else "APPLIED",
+            "hr_notes": application.hr_notes or "",
+            "candidate_message": application.candidate_message or "",
+            "updated_at": application.updated_at.isoformat() if application.updated_at else None,
+        },
+    }), 200
+
+
+@app.route("/api/hr/applications/<int:app_id>/resume", methods=["GET"])
+@role_required(Role.ADMIN, Role.HR)
+def hr_download_applicant_resume(app_id):
+    current_user_id = int(get_jwt_identity())
+    application, _applicant, _job, err = _get_hr_owned_application(app_id, current_user_id)
+    if err:
+        return err
+
+    if not application.resume_path:
+        return jsonify({"error": "No resume attached to this application"}), 404
+
+    return send_from_directory(
+        app.root_path,
+        application.resume_path,
+        as_attachment=False,
+    )
 
 
 CIN_REGEX = re.compile(r"^[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}$")
@@ -1520,6 +1830,533 @@ def admin_reject_hr_request(request_id):
     except Exception:
         db.session.rollback()
         return jsonify({"error": "Failed to reject HR registration"}), 500
+
+
+# --------------------------------------------------
+# Phase 1: HR Job Management APIs
+# --------------------------------------------------
+
+ALLOWED_EXPERIENCE_LEVELS = {"Fresher", "0-1 years", "1-3 years", "3-5 years", "5+ years"}
+ALLOWED_EMPLOYMENT_TYPES = {"Full-time", "Part-time", "Internship", "Contract"}
+ALLOWED_WORK_MODES = {"Onsite", "Remote", "Hybrid"}
+ALLOWED_JOB_STATUSES = {"DRAFT", "PUBLISHED", "CLOSED", "ARCHIVED"}
+
+
+def _validate_job_payload(data):
+    required_fields = [
+        "title",
+        "company_name",
+        "description",
+        "required_skills",
+        "experience_level",
+        "employment_type",
+        "work_mode",
+        "location",
+        "vacancies",
+        "application_deadline",
+    ]
+    for field in required_fields:
+        val = data.get(field)
+        if val is None or (isinstance(val, str) and not val.strip()):
+            return None, f"{field.replace('_', ' ').title()} is required"
+
+    experience_level = data["experience_level"].strip()
+    if experience_level not in ALLOWED_EXPERIENCE_LEVELS:
+        return None, "Invalid experience level"
+
+    employment_type = data["employment_type"].strip()
+    if employment_type not in ALLOWED_EMPLOYMENT_TYPES:
+        return None, "Invalid employment type"
+
+    work_mode = data["work_mode"].strip()
+    if work_mode not in ALLOWED_WORK_MODES:
+        return None, "Invalid work mode"
+
+    try:
+        vacancies = int(data["vacancies"])
+        if vacancies < 1:
+            return None, "Number of vacancies must be at least 1"
+    except (TypeError, ValueError):
+        return None, "Number of vacancies must be a valid integer"
+
+    try:
+        deadline = date.fromisoformat(str(data["application_deadline"]).strip())
+    except ValueError:
+        return None, "Invalid application_deadline (expected YYYY-MM-DD)"
+
+    min_salary = data.get("min_salary")
+    max_salary = data.get("max_salary")
+    if min_salary not in (None, ""):
+        try:
+            min_salary = int(min_salary)
+        except (TypeError, ValueError):
+            return None, "Minimum salary must be an integer"
+    else:
+        min_salary = None
+
+    if max_salary not in (None, ""):
+        try:
+            max_salary = int(max_salary)
+        except (TypeError, ValueError):
+            return None, "Maximum salary must be an integer"
+    else:
+        max_salary = None
+
+    if min_salary is not None and max_salary is not None and min_salary > max_salary:
+        return None, "Minimum salary cannot exceed maximum salary"
+
+    status = (data.get("status") or "DRAFT").strip().upper()
+    if status not in {"DRAFT", "PUBLISHED"}:
+        status = "DRAFT"
+
+    return {
+        "title": data["title"].strip(),
+        "company_name": data["company_name"].strip(),
+        "description": data["description"].strip(),
+        "required_skills": data["required_skills"].strip(),
+        "experience_level": experience_level,
+        "employment_type": employment_type,
+        "work_mode": work_mode,
+        "location": data["location"].strip(),
+        "vacancies": vacancies,
+        "min_salary": min_salary,
+        "max_salary": max_salary,
+        "qualification": (data.get("qualification") or "").strip() or None,
+        "responsibilities": (data.get("responsibilities") or "").strip() or None,
+        "benefits": (data.get("benefits") or "").strip() or None,
+        "application_deadline": deadline,
+        "status": status,
+    }, None
+
+
+def _get_owned_job(job_id):
+    job = db.session.get(Job, job_id)
+    if not job:
+        return None, (jsonify({"error": "Job not found"}), 404)
+    current_user_id = int(get_jwt_identity())
+    current_user = db.session.get(User, current_user_id)
+    if current_user.role != Role.ADMIN and job.hr_user_id != current_user_id:
+        return None, (jsonify({"error": "Forbidden: you can only manage your own jobs"}), 403)
+    return job, None
+
+
+@app.route("/api/hr/jobs", methods=["POST"])
+@role_required(Role.ADMIN, Role.HR)
+def create_hr_job():
+    data = request.get_json(silent=True) or {}
+    parsed, err = _validate_job_payload(data)
+    if err:
+        return jsonify({"error": err}), 400
+
+    current_user_id = int(get_jwt_identity())
+    now = datetime.utcnow()
+    try:
+        job = Job(
+            hr_user_id=current_user_id,
+            published_at=now if parsed["status"] == "PUBLISHED" else None,
+            **parsed,
+        )
+        db.session.add(job)
+        db.session.commit()
+        return jsonify({"message": "Job created successfully", "job": job.to_dict()}), 201
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Failed to create job"}), 500
+
+
+@app.route("/api/hr/jobs", methods=["GET"])
+@role_required(Role.ADMIN, Role.HR)
+def list_hr_jobs():
+    current_user_id = int(get_jwt_identity())
+    current_user = db.session.get(User, current_user_id)
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(100, max(1, request.args.get("per_page", 10, type=int)))
+    status_filter = (request.args.get("status") or "").strip().upper()
+
+    query = Job.query
+    if current_user.role != Role.ADMIN:
+        query = query.filter_by(hr_user_id=current_user_id)
+    if status_filter in ALLOWED_JOB_STATUSES:
+        query = query.filter_by(status=status_filter)
+
+    pagination = query.order_by(Job.created_at.desc()).paginate(page=page, per_page=per_page, error_out=False)
+    return jsonify({
+        "jobs": [j.to_dict() for j in pagination.items],
+        "pagination": {
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total": pagination.total,
+            "total_pages": pagination.pages,
+        },
+    }), 200
+
+
+@app.route("/api/hr/jobs/<int:job_id>", methods=["GET"])
+@role_required(Role.ADMIN, Role.HR)
+def get_hr_job(job_id):
+    job, err_resp = _get_owned_job(job_id)
+    if err_resp:
+        return err_resp
+    return jsonify({"job": job.to_dict()}), 200
+
+
+@app.route("/api/hr/jobs/<int:job_id>", methods=["PUT"])
+@role_required(Role.ADMIN, Role.HR)
+def update_hr_job(job_id):
+    job, err_resp = _get_owned_job(job_id)
+    if err_resp:
+        return err_resp
+
+    data = request.get_json(silent=True) or {}
+    parsed, err = _validate_job_payload(data)
+    if err:
+        return jsonify({"error": err}), 400
+
+    try:
+        for key, value in parsed.items():
+            if key != "status":
+                setattr(job, key, value)
+        db.session.commit()
+        return jsonify({"message": "Job updated successfully", "job": job.to_dict()}), 200
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Failed to update job"}), 500
+
+
+@app.route("/api/hr/jobs/<int:job_id>/publish", methods=["POST"])
+@role_required(Role.ADMIN, Role.HR)
+def publish_hr_job(job_id):
+    job, err_resp = _get_owned_job(job_id)
+    if err_resp:
+        return err_resp
+    job.status = "PUBLISHED"
+    job.published_at = job.published_at or datetime.utcnow()
+    db.session.commit()
+    return jsonify({"message": "Job published", "job": job.to_dict()}), 200
+
+
+@app.route("/api/hr/jobs/<int:job_id>/close", methods=["POST"])
+@role_required(Role.ADMIN, Role.HR)
+def close_hr_job(job_id):
+    job, err_resp = _get_owned_job(job_id)
+    if err_resp:
+        return err_resp
+    job.status = "CLOSED"
+    db.session.commit()
+    return jsonify({"message": "Job closed", "job": job.to_dict()}), 200
+
+
+@app.route("/api/hr/jobs/<int:job_id>/archive", methods=["POST"])
+@role_required(Role.ADMIN, Role.HR)
+def archive_hr_job(job_id):
+    job, err_resp = _get_owned_job(job_id)
+    if err_resp:
+        return err_resp
+    job.status = "ARCHIVED"
+    db.session.commit()
+    return jsonify({"message": "Job archived", "job": job.to_dict()}), 200
+
+
+# --------------------------------------------------
+# Phase 2: User Job Openings & Apply Now APIs
+# --------------------------------------------------
+
+def _public_job_dict(job):
+    data = job.to_dict()
+    data.pop("hr_user_id", None)
+    return data
+
+
+@app.route("/api/jobs", methods=["GET"])
+@role_required(Role.ADMIN, Role.USER)
+def list_public_jobs():
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(100, max(1, request.args.get("per_page", 10, type=int)))
+    q = (request.args.get("q") or "").strip()
+    location = (request.args.get("location") or "").strip()
+    experience_level = (request.args.get("experience_level") or "").strip()
+    employment_type = (request.args.get("employment_type") or "").strip()
+    work_mode = (request.args.get("work_mode") or "").strip()
+
+    today = date.today()
+    query = Job.query.filter(
+        Job.status == "PUBLISHED",
+        Job.application_deadline >= today,
+    )
+
+    if q:
+        like_q = f"%{q}%"
+        query = query.filter(
+            (Job.title.ilike(like_q))
+            | (Job.company_name.ilike(like_q))
+            | (Job.required_skills.ilike(like_q))
+        )
+    if location:
+        query = query.filter(Job.location.ilike(f"%{location}%"))
+    if experience_level:
+        query = query.filter(Job.experience_level == experience_level)
+    if employment_type:
+        query = query.filter(Job.employment_type == employment_type)
+    if work_mode:
+        query = query.filter(Job.work_mode == work_mode)
+
+    pagination = query.order_by(Job.published_at.desc(), Job.id.desc()).paginate(
+        page=page, per_page=per_page, error_out=False
+    )
+    return jsonify({
+        "jobs": [_public_job_dict(j) for j in pagination.items],
+        "pagination": {
+            "page": pagination.page,
+            "per_page": pagination.per_page,
+            "total": pagination.total,
+            "total_pages": pagination.pages,
+        },
+    }), 200
+
+
+@app.route("/api/jobs/<int:job_id>", methods=["GET"])
+@role_required(Role.ADMIN, Role.USER)
+def get_public_job(job_id):
+    today = date.today()
+    job = Job.query.filter(
+        Job.id == job_id,
+        Job.status == "PUBLISHED",
+        Job.application_deadline >= today,
+    ).first()
+    if not job:
+        return jsonify({"error": "Job opening not found or no longer active"}), 404
+
+    current_user_id = int(get_jwt_identity())
+    already_applied = (
+        JobApplication.query.filter_by(user_id=current_user_id, job_id=job.id).first()
+        is not None
+    )
+    data = _public_job_dict(job)
+    data["already_applied"] = already_applied
+    return jsonify({"job": data}), 200
+
+
+@app.route("/api/user/resume", methods=["GET"])
+@role_required(Role.USER, Role.ADMIN)
+def get_user_resume_summary():
+    current_user_id = int(get_jwt_identity())
+    user = db.session.get(User, current_user_id)
+    latest_with_resume = (
+        JobApplication.query.filter(
+            JobApplication.user_id == current_user_id,
+            JobApplication.resume_path.isnot(None),
+        )
+        .order_by(JobApplication.id.desc())
+        .first()
+    )
+    resume_path = latest_with_resume.resume_path if latest_with_resume else None
+    return jsonify({
+        "profile": {
+            "username": user.username if user else "",
+            "email": user.email if user else "",
+        },
+        "resume": {
+            "has_resume": bool(resume_path),
+            "resume_path": resume_path,
+            "resume_filename": os.path.basename(resume_path) if resume_path else None,
+        },
+    }), 200
+
+
+@app.route("/api/user/resume", methods=["POST"])
+@role_required(Role.USER, Role.ADMIN)
+def upload_user_resume_for_apply():
+    if "file" not in request.files:
+        return jsonify({"error": "No file part"}), 400
+    file = request.files["file"]
+    if not file or file.filename == "":
+        return jsonify({"error": "No selected file"}), 400
+    safe_name = secure_filename(file.filename)
+    if not safe_name.lower().endswith(".pdf"):
+        return jsonify({"error": "Only PDF files are allowed"}), 400
+
+    file_signature = file.stream.read(4)
+    file.stream.seek(0)
+    if file_signature != b"%PDF":
+        return jsonify({"error": "Invalid PDF file"}), 400
+
+    current_user_id = int(get_jwt_identity())
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    unique_name = f"u{current_user_id}_{uuid.uuid4().hex}_{safe_name}"
+    full_path = os.path.join(app.config["UPLOAD_FOLDER"], unique_name)
+    file.save(full_path)
+    rel_path = os.path.join("uploads", unique_name).replace("\\", "/")
+
+    return jsonify({
+        "message": "Resume uploaded successfully",
+        "resume_path": rel_path,
+        "resume_filename": unique_name,
+    }), 201
+
+
+@app.route("/api/jobs/<int:job_id>/apply", methods=["POST"])
+@role_required(Role.USER)
+def apply_to_job(job_id):
+    today = date.today()
+    job = db.session.get(Job, job_id)
+    if not job:
+        return jsonify({"error": "Job not found"}), 404
+
+    if job.status != "PUBLISHED" or job.application_deadline < today:
+        return jsonify({"error": "This job opening is closed or expired"}), 400
+
+    current_user_id = int(get_jwt_identity())
+    existing = JobApplication.query.filter_by(
+        user_id=current_user_id,
+        job_id=job.id,
+    ).first()
+    if existing:
+        return jsonify({"error": "You have already applied to this job"}), 409
+
+    data = request.get_json(silent=True) or {}
+    requested_resume = data.get("resume_path")
+    resume_path = None
+    resume_skills = None
+
+    if requested_resume:
+        requested_resume = str(requested_resume).strip()
+        # 1. Check if this resume is already owned by current_user_id on an existing application
+        owned_app = JobApplication.query.filter_by(
+            user_id=current_user_id,
+            resume_path=requested_resume,
+        ).first()
+        if owned_app:
+            resume_path = owned_app.resume_path
+            resume_skills = owned_app.resume_skills
+        else:
+            # 2. Otherwise, it must be a newly uploaded resume scoped to current_user_id
+            expected_prefix = f"uploads/u{current_user_id}_"
+            safe_rel = os.path.normpath(requested_resume).replace("\\", "/")
+            if not safe_rel.startswith(expected_prefix) or "/" in safe_rel[len("uploads/"):]:
+                return jsonify({"error": "Unauthorized or invalid resume reference"}), 403
+            candidate_file = os.path.join(app.config["UPLOAD_FOLDER"], os.path.basename(safe_rel))
+            if not os.path.isfile(candidate_file):
+                return jsonify({"error": "Resume file not found"}), 400
+            resume_path = safe_rel
+    else:
+        latest_with_resume = (
+            JobApplication.query.filter(
+                JobApplication.user_id == current_user_id,
+                JobApplication.resume_path.isnot(None),
+            )
+            .order_by(JobApplication.id.desc())
+            .first()
+        )
+        if latest_with_resume:
+            resume_path = latest_with_resume.resume_path
+            resume_skills = latest_with_resume.resume_skills
+
+    try:
+        application = JobApplication(
+            company=job.company_name,
+            role=job.title,
+            status=ApplicationStatus.APPLIED,
+            applied_date=today,
+            notes=f"Applied via JobTrack Job Openings (Job #{job.id})",
+            user_id=current_user_id,
+            job_id=job.id,
+            resume_path=resume_path,
+            resume_skills=resume_skills,
+        )
+        db.session.add(application)
+        db.session.commit()
+        return jsonify({
+            "message": "Application submitted successfully",
+            "application": application.to_dict(),
+        }), 201
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Unable to submit application"}), 409
+
+
+@app.route("/api/my-applications", methods=["GET"])
+@role_required(Role.USER, Role.ADMIN)
+def list_my_job_applications():
+    current_user_id = int(get_jwt_identity())
+    rows = (
+        db.session.query(JobApplication, Job)
+        .outerjoin(Job, JobApplication.job_id == Job.id)
+        .filter(
+            JobApplication.user_id == current_user_id,
+            JobApplication.job_id.isnot(None),
+        )
+        .order_by(JobApplication.id.desc())
+        .all()
+    )
+    return jsonify({
+        "applications": [
+            {
+                "id": a.id,
+                "job_id": a.job_id,
+                "job_title": j.title if j else a.role,
+                "company": j.company_name if j else a.company,
+                "applied_date": a.applied_date.isoformat() if a.applied_date else None,
+                "status": a.status.value if a.status else "APPLIED",
+                "candidate_message": a.candidate_message or "",
+                "updated_at": a.updated_at.isoformat() if a.updated_at else (a.applied_date.isoformat() if a.applied_date else None),
+                "resume_filename": os.path.basename(a.resume_path) if a.resume_path else None,
+            }
+            for a, j in rows
+        ]
+    }), 200
+
+
+@app.route("/api/my-applications/<int:app_id>", methods=["GET"])
+@role_required(Role.USER, Role.ADMIN)
+def get_my_job_application_detail(app_id):
+    current_user_id = int(get_jwt_identity())
+    row = (
+        db.session.query(JobApplication, Job)
+        .outerjoin(Job, JobApplication.job_id == Job.id)
+        .filter(
+            JobApplication.id == app_id,
+            JobApplication.user_id == current_user_id,
+            JobApplication.job_id.isnot(None),
+        )
+        .first()
+    )
+    if not row:
+        return jsonify({"error": "Application not found"}), 404
+
+    a, j = row
+    history_rows = (
+        ApplicationStatusHistory.query.filter_by(application_id=a.id)
+        .order_by(ApplicationStatusHistory.entered_at.asc(), ApplicationStatusHistory.id.asc())
+        .all()
+    )
+    return jsonify({
+        "application": {
+            "id": a.id,
+            "job_id": a.job_id,
+            "job_title": j.title if j else a.role,
+            "company": j.company_name if j else a.company,
+            "description": j.description if j else "",
+            "required_skills": j.required_skills if j else "",
+            "location": j.location if j else "",
+            "work_mode": j.work_mode if j else "",
+            "employment_type": j.employment_type if j else "",
+            "resume_filename": os.path.basename(a.resume_path) if a.resume_path else None,
+            "applied_date": a.applied_date.isoformat() if a.applied_date else None,
+            "status": a.status.value if a.status else "APPLIED",
+            "candidate_message": a.candidate_message or "",
+            "updated_at": a.updated_at.isoformat() if a.updated_at else None,
+            "timeline": [
+                {
+                    "id": h.id,
+                    "previous_status": h.previous_status,
+                    "status": h.status.value if h.status else None,
+                    "candidate_message": h.candidate_message or "",
+                    "updated_at": h.entered_at.isoformat() if h.entered_at else None,
+                }
+                for h in history_rows
+            ],
+        }
+    }), 200
 
 @app.route("/api/auth/logout", methods=["POST"])
 @jwt_required()

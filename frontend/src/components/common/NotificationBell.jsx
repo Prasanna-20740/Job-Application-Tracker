@@ -55,6 +55,7 @@ export default function NotificationBell() {
     const timer = setTimeout(() => {
       loadNotifications();
     }, 0);
+
     return () => clearTimeout(timer);
   }, [loadNotifications]);
 
@@ -102,7 +103,7 @@ export default function NotificationBell() {
         aria-label="Notifications"
         aria-expanded={isOpen}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-5 w-5" aria-hidden="true" />
 
         {unreadCount > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-semibold text-white">
@@ -122,13 +123,19 @@ export default function NotificationBell() {
                 onClick={handleMarkAllRead}
                 className="flex items-center gap-1 text-xs text-primary hover:underline"
               >
-                <CheckCheck className="h-4 w-4" />
+                <CheckCheck
+                  className="h-4 w-4"
+                  aria-hidden="true"
+                />
                 Mark all read
               </button>
             )}
           </div>
 
-          <div className="max-h-96 overflow-y-auto">
+          <div
+            className="max-h-96 overflow-y-auto"
+            aria-live="polite"
+          >
             {notifications.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
                 No notifications yet.
@@ -165,6 +172,7 @@ export default function NotificationBell() {
                         type="button"
                         onClick={() => handleMarkRead(notification.id)}
                         className="shrink-0 text-xs text-primary hover:underline"
+                        aria-label={`Mark ${notification.title} as read`}
                       >
                         Mark read
                       </button>

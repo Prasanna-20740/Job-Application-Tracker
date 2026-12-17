@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BriefcaseBusiness,
   LayoutDashboard,
   LogOut,
   Menu,
+  PlusCircle,
   Settings,
   UserCheck,
   UserRound,
+  Users,
   X,
 } from 'lucide-react';
 import useAuth from '../hooks/useAuth';
@@ -14,12 +17,15 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 
 const HR_NAV = [
   { to: '/hr/dashboard', label: 'HR Dashboard', icon: LayoutDashboard },
+  { to: '/hr/jobs/new', label: 'Add Job', icon: PlusCircle },
+  { to: '/hr/jobs', label: 'My Job Openings', icon: BriefcaseBusiness },
+  { to: '/hr/applications', label: 'Applicants', icon: Users },
   { to: '/hr/profile', label: 'Profile', icon: UserRound },
   { to: '/hr/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function HrLayout() {
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -42,18 +48,18 @@ export default function HrLayout() {
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-teal-900/40 bg-teal-950 text-teal-50 md:flex">
-        <div className="flex h-16 items-center gap-3 border-b border-teal-900/60 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 text-white">
+      <aside aria-label="HR sidebar" className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#13203B] text-white md:flex">
+        <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFC845] text-[#13203B]">
             <UserCheck className="h-5 w-5" />
           </div>
           <div>
             <p className="text-sm font-bold tracking-tight">JobTrack HR</p>
-            <p className="text-[11px] text-teal-300">Recruitment Portal</p>
+            <p className="text-[11px] text-white/60">Recruitment Portal</p>
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav aria-label="HR navigation" className="flex-1 space-y-1 p-3">
           {HR_NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -61,8 +67,8 @@ export default function HrLayout() {
               className={
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                   currentFull === to
-                    ? 'bg-teal-600 text-white'
-                    : 'text-teal-200 hover:bg-teal-900/60 hover:text-white'
+                    ? 'bg-[#FFC845] text-[#13203B] font-semibold shadow-sm'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`
               }
             >
@@ -71,32 +77,19 @@ export default function HrLayout() {
             </NavLink>
           ))}
         </nav>
-
-        <div className="border-t border-teal-900/60 p-3">
-          <div className="mb-3 rounded-lg bg-teal-900/50 px-3 py-2 text-xs">
-            <p className="font-semibold text-white">{user?.username || 'HR'}</p>
-            <p className="text-teal-300">{user?.email}</p>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-900 px-3 py-2 text-sm font-medium text-teal-100 transition hover:bg-teal-800"
-          >
-            <LogOut className="h-4 w-4" />
-            Logout
-          </button>
-        </div>
       </aside>
 
       {/* Mobile Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          <div
+          <button
+            type="button"
+            aria-label="Close navigation menu"
             className="fixed inset-0 bg-black/50"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 flex-col bg-teal-950 text-teal-50">
-            <div className="flex h-16 items-center justify-between border-b border-teal-900/60 px-4">
+          <aside aria-label="HR sidebar" className="relative z-10 flex w-64 flex-col bg-[#13203B] text-white">
+            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
               <span className="font-bold">JobTrack HR</span>
               <button
                 type="button"
@@ -106,7 +99,7 @@ export default function HrLayout() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 p-3">
+            <nav aria-label="HR navigation" className="flex-1 space-y-1 p-3">
               {HR_NAV.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
@@ -115,8 +108,8 @@ export default function HrLayout() {
                   className={
                     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
                       currentFull === to
-                        ? 'bg-teal-600 text-white'
-                        : 'text-teal-200 hover:bg-teal-900/60'
+                        ? 'bg-[#FFC845] text-[#13203B] font-semibold'
+                        : 'text-slate-300 hover:bg-white/10'
                     }`
                   }
                 >
@@ -125,16 +118,6 @@ export default function HrLayout() {
                 </NavLink>
               ))}
             </nav>
-            <div className="border-t border-teal-900/60 p-3">
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-teal-900 px-3 py-2 text-sm font-medium text-teal-100"
-              >
-                <LogOut className="h-4 w-4" />
-                Logout
-              </button>
-            </div>
           </aside>
         </div>
       )}

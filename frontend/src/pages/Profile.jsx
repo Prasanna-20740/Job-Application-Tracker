@@ -15,7 +15,6 @@ import {
   Globe,
   ShieldCheck,
   Settings,
-  ArrowRight,
   LoaderCircle,
   Sparkles,
   CheckCircle2,
@@ -23,6 +22,7 @@ import {
 
 import { Button } from '../components/ui/button';
 import { getSettings } from '../services/settingsService';
+import SettingsPage from './Settings';
 
 // Memoized personal information card
 const ProfileDetailCard = memo(function ProfileDetailCard({ item }) {
@@ -54,6 +54,7 @@ const ProfileDetailCard = memo(function ProfileDetailCard({ item }) {
 function Profile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState('profile');
 
   useEffect(() => {
     let active = true;
@@ -173,15 +174,37 @@ function Profile() {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          render={<Link to="/settings" />}
-          className="w-full rounded-xl sm:mb-1 sm:w-auto"
-         >
-             Update Information
-        <ArrowRight className="ml-2 h-4 w-4" />
-        </Button>
       </div>
+
+      <div className="flex gap-2 border-b border-border pb-2">
+        <button
+          type="button"
+          onClick={() => setActiveTab('profile')}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+            activeTab === 'profile'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          }`}
+        >
+          Profile Overview
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('settings')}
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+            activeTab === 'settings'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+          }`}
+        >
+          Account &amp; Settings
+        </button>
+      </div>
+
+      {activeTab === 'settings' ? (
+        <SettingsPage />
+      ) : (
+        <>
 
       {/* Profile Hero */}
       <section className="group relative overflow-hidden rounded-3xl border bg-card shadow-sm transition-all duration-300 hover:shadow-lg">
@@ -218,15 +241,6 @@ function Profile() {
                 </div>
               </div>
             </div>
-
-            <Button
-             variant="outline"
-             render={<Link to="/settings" />}
-             className="w-full rounded-xl sm:mb-1 sm:w-auto"
-             >
-             Update Information
-            <ArrowRight className="ml-2 h-4 w-4" />
-           </Button>
 
           </div>
         </div>
@@ -325,16 +339,10 @@ function Profile() {
               </p>
             </div>
           </div>
-
-          <Button
-           render={<Link to="/settings" />}
-           className="shrink-0 rounded-xl shadow-sm"
-          >
-          Manage Settings
-          <ArrowRight className="ml-2 h-4 w-4" />
-          </Button>
         </div>
       </section>
+        </>
+      )}
 
     </div>
   );

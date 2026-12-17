@@ -48,18 +48,18 @@ export default function AdminLayout() {
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-800 bg-slate-950 text-slate-100 md:flex">
-        <div className="flex h-16 items-center gap-3 border-b border-slate-800 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white">
+      <aside aria-label="Admin sidebar" className="hidden w-64 shrink-0 flex-col border-r border-white/10 bg-[#13203B] text-white md:flex">
+        <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#FFC845] text-[#13203B]">
             <ShieldCheck className="h-5 w-5" />
           </div>
           <div>
             <p className="text-sm font-bold tracking-tight">JobTrack Admin</p>
-            <p className="text-[11px] text-slate-400">Administration Portal</p>
+            <p className="text-[11px] text-white/60">Administration Portal</p>
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
+        <nav aria-label="Admin navigation" className="flex-1 space-y-1 p-3">
           {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -67,8 +67,8 @@ export default function AdminLayout() {
               className={
                 `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                   currentFull === to
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                    ? 'bg-[#FFC845] text-[#13203B] font-semibold shadow-sm'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
                 }`
               }
             >
@@ -82,12 +82,14 @@ export default function AdminLayout() {
       {/* Mobile Drawer */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
-          <div
+          <button
+            type="button"
+            aria-label="Close navigation menu"
             className="fixed inset-0 bg-black/50"
             onClick={() => setDrawerOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 flex-col bg-slate-950 text-slate-100">
-            <div className="flex h-16 items-center justify-between border-b border-slate-800 px-4">
+          <aside aria-label="Admin sidebar" className="relative z-10 flex w-64 flex-col bg-[#13203B] text-white">
+            <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
               <span className="font-bold">JobTrack Admin</span>
               <button
                 type="button"
@@ -97,7 +99,7 @@ export default function AdminLayout() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <nav className="flex-1 space-y-1 p-3">
+            <nav aria-label="Admin navigation" className="flex-1 space-y-1 p-3">
               {ADMIN_NAV.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
@@ -106,8 +108,8 @@ export default function AdminLayout() {
                   className={
                     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ${
                       currentFull === to
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-300 hover:bg-slate-900'
+                        ? 'bg-[#FFC845] text-[#13203B] font-semibold'
+                        : 'text-slate-300 hover:bg-white/10'
                     }`
                   }
                 >
@@ -148,7 +150,7 @@ export default function AdminLayout() {
               </button>
             </div>
           </div>
-          <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-indigo-500/40 to-transparent" />
+          <div className="h-0.5 w-full bg-gradient-to-r from-[#FFC845] via-[#FFC845]/40 to-transparent" />
         </header>
 
         <main className="w-full min-w-0 flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10">

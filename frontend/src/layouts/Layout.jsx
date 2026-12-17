@@ -4,16 +4,14 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
   Briefcase,
-  Home,
+  BriefcaseBusiness,
+  ClipboardCheck,
   LayoutDashboard,
   LogOut,
   Menu,
-  Shapes,
   X,
   Search,
-  Settings,
   UserRound,
-  Sparkles,
 } from 'lucide-react';
 
 import useAuth from '../hooks/useAuth';
@@ -23,14 +21,13 @@ import NotificationBell from '../components/common/NotificationBell';
 import jobTrackLogo from '@/assets/JobTrack_Logo_Square_80.png';
 
 const NAV_ITEMS = [
-  { to: '/', label: 'Home', icon: Home, end: true, roles: ['ADMIN', 'USER'] },
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'USER'] },
+  { to: '/job-openings', label: 'New Job Openings', icon: BriefcaseBusiness, roles: ['ADMIN', 'USER'] },
+  { to: '/my-applications', label: 'My Applications', icon: ClipboardCheck, roles: ['ADMIN', 'USER'] },
   { to: '/applications', label: 'Applications', icon: Briefcase, roles: ['ADMIN', 'USER'] },
   { to: '/job-search', label: 'Job Search', icon: Search, roles: ['ADMIN', 'USER'] },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['ADMIN', 'USER'] },
   { to: '/profile', label: 'My Profile', icon: UserRound, roles: ['ADMIN', 'USER'] },
-  { to: '/settings', label: 'Settings', icon: Settings, roles: ['ADMIN', 'USER'] },
-  { to: '/components-demo', label: 'Components Demo', icon: Shapes, roles: ['ADMIN', 'USER'] },
 ];
 
 function LogoMark() {
@@ -91,15 +88,16 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
 
       {/* Navigation */}
       <nav
+        aria-label="Primary navigation"
         className={`flex-1 space-y-1 overflow-y-auto py-4 ${
           isDrawer ? 'px-3' : 'px-2 lg:px-3'
         }`}
       >
-        <p
+        <h2
           className={`${showText} mb-3 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/40`}
         >
           Main Menu
-        </p>
+        </h2>
 
         {navItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink
@@ -111,17 +109,16 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
             onClick={onNavigate}
             className={({ isActive }) =>
               [
-                'group flex min-h-10 items-center rounded-xl py-2.5 text-[13px] font-medium',
-                'transition-all duration-200',
+                'group flex items-center rounded-lg py-2.5 text-sm font-medium transition',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFC845]',
                 itemLayout,
                 isActive
-                  ? 'bg-[#FFC845] text-[#13203B] shadow-md shadow-black/15'
-                  : 'text-white/65 hover:bg-white/10 hover:text-white',
+                  ? 'bg-[#FFC845] text-[#13203B] font-semibold shadow-sm'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-white',
               ].join(' ')
             }
           >
-            <Icon className="h-[18px] w-[18px] shrink-0 transition-transform duration-200 group-hover:scale-105" />
+            <Icon className="h-4 w-4 shrink-0" />
 
             <span className={`${showText} truncate`}>
               {label}
@@ -136,36 +133,6 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
           isDrawer ? 'p-3' : 'p-2 lg:p-3'
         }`}
       >
-        {/* Logout Card */}
-        <div
-          className={`${
-            isDrawer ? 'block' : 'hidden lg:block'
-          } rounded-xl border border-white/10 bg-white/[0.05] p-3`}
-        >
-          <div className="mb-2 flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFC845]/15 text-[#FFC845]">
-              <Sparkles className="h-4 w-4" />
-            </div>
-
-            <p className="text-[13px] font-semibold">
-              Keep going!
-            </p>
-          </div>
-
-          <p className="text-xs leading-relaxed text-white/55">
-            Follow every application from first click to offer.
-          </p>
-
-          <button
-            type="button"
-            onClick={onLogout}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-[#FFC845] px-3 py-2.5 text-[13px] font-semibold text-[#13203B] transition-all hover:bg-[#FFD66E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <LogOut className="h-4 w-4" />
-            Logout
-          </button>
-        </div>
-
         {/* Tablet Icon Logout */}
         {!isDrawer && (
           <button
@@ -243,7 +210,7 @@ function Layout() {
 
 
       {/* Tablet + Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-16 border-r border-white/10 shadow-lg md:block lg:w-64">
+      <aside aria-label="Primary sidebar" className="fixed inset-y-0 left-0 z-30 hidden h-dvh w-16 border-r border-white/10 shadow-lg md:block lg:w-64">
         <SidebarContent
           variant="aside"
           onLogout={handleLogout}
@@ -260,7 +227,9 @@ function Layout() {
         aria-hidden={!drawerOpen}
       >
         {/* Overlay */}
-        <div
+        <button
+          type="button"
+          aria-label="Close navigation menu"
           onClick={() => setDrawerOpen(false)}
           className={`absolute inset-0 bg-black/55 backdrop-blur-sm transition-opacity duration-300 ${
             drawerOpen ? 'opacity-100' : 'opacity-0'

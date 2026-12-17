@@ -4,7 +4,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import { AuthProvider } from './context/AuthProvider';
 import PrivateRoute from './components/PrivateRoute';
-import RoleHomeRedirect from './components/RoleHomeRedirect';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import { Toaster } from './components/ui/sonner';
 
@@ -14,6 +13,7 @@ const HrLayout = lazy(() => import('./layouts/HrLayout'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const HRRegistrationStatus = lazy(() => import('./pages/HRRegistrationStatus'));
+const Home = lazy(() => import('./pages/Home'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
@@ -22,8 +22,13 @@ const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
 const HrDashboard = lazy(() => import('./pages/HrDashboard'));
 const HrApplications = lazy(() => import('./pages/hr/HrApplications'));
 const HrReports = lazy(() => import('./pages/hr/HrReports'));
+const HrAddJob = lazy(() => import('./pages/hr/HrAddJob'));
+const HrJobs = lazy(() => import('./pages/hr/HrJobs'));
 const Applications = lazy(() => import('./pages/Applications'));
 const JobSearch = lazy(() => import('./pages/JobSearch'));
+const JobOpenings = lazy(() => import('./pages/JobOpenings'));
+const JobDetails = lazy(() => import('./pages/JobDetails'));
+const MyApplications = lazy(() => import('./pages/MyApplications'));
 const Analytics = lazy(() => import('./pages/Analytics'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
@@ -53,6 +58,16 @@ function App() {
         <BrowserRouter>
           <Routes>
             {/* Public Routes */}
+            <Route
+              path="/"
+              element={
+                <ErrorBoundary>
+                  <Suspense fallback={<PageLoading />}>
+                    <Home />
+                  </Suspense>
+                </ErrorBoundary>
+              }
+            />
             <Route
               path="/login"
               element={
@@ -186,6 +201,36 @@ function App() {
                   }
                 />
                 <Route
+                  path="/hr/jobs"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <HrJobs />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/hr/jobs/new"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <HrAddJob />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/hr/jobs/:id/edit"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <HrAddJob />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
                   path="/hr/reports"
                   element={
                     <ErrorBoundary>
@@ -228,15 +273,6 @@ function App() {
                 }
               >
                 <Route
-                  path="/"
-                  element={
-                    <ErrorBoundary>
-                      <RoleHomeRedirect />
-                    </ErrorBoundary>
-                  }
-                />
-
-                <Route
                   path="/dashboard"
                   element={
                     <ErrorBoundary>
@@ -264,6 +300,36 @@ function App() {
                     <ErrorBoundary>
                       <Suspense fallback={<PageLoading />}>
                         <JobSearch />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/job-openings"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <JobOpenings />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/my-applications"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <MyApplications />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/jobs/:id"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <JobDetails />
                       </Suspense>
                     </ErrorBoundary>
                   }
