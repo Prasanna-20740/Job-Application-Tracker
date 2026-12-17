@@ -18,6 +18,8 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
 const AdminHRVerification = lazy(() => import('./pages/admin/AdminHRVerification'));
+const AdminJobs = lazy(() => import('./pages/admin/AdminJobs'));
+const AdminApplications = lazy(() => import('./pages/admin/AdminApplications'));
 const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
 const HrDashboard = lazy(() => import('./pages/HrDashboard'));
 const HrApplications = lazy(() => import('./pages/hr/HrApplications'));
@@ -134,6 +136,26 @@ function App() {
                     <ErrorBoundary>
                       <Suspense fallback={<PageLoading />}>
                         <AdminHRVerification />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/jobs"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <AdminJobs />
+                      </Suspense>
+                    </ErrorBoundary>
+                  }
+                />
+                <Route
+                  path="/admin/applications"
+                  element={
+                    <ErrorBoundary>
+                      <Suspense fallback={<PageLoading />}>
+                        <AdminApplications />
                       </Suspense>
                     </ErrorBoundary>
                   }

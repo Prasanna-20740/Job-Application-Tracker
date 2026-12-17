@@ -1373,9 +1373,176 @@ def role_required(*allowed_roles):
 def admin_dashboard():
     total_users = User.query.count()
     total_applications = JobApplication.query.count()
+
+    total_hr_accounts = User.query.filter_by(role=Role.HR).count()
+    pending_hr_approvals = HRRegistration.query.filter_by(approval_status="PENDING").count()
+    approved_hr_accounts = HRRegistration.query.filter_by(approval_status="APPROVED").count()
+    rejected_hr_approvals = HRRegistration.query.filter_by(approval_status="REJECTED").count()
+
+    total_job_postings = Job.query.count()
+    published_jobs = Job.query.filter_by(status="PUBLISHED").count()
+    active_applications = JobApplication.query.filter(
+        JobApplication.status != ApplicationStatus.REJECTED
+    ).count()
+
+    # User registrations grouped by role (User model has no created_at timestamp)
+    role_rows = (
+        db.session.query(User.role, db.func.count(User.id))
+        .group_by(User.role)
+        .all()
+    )
+    user_registrations = [
+        {"date": r.value if r else "USER", "count": int(c)}
+        for r, c in role_rows
+    ]
+
+    # Job postings by status
+    job_rows = (
+        db.session.query(Job.status, db.func.count(Job.id))
+        .group_by(Job.status)
+        .all()
+    )
+    job_postings_by_status = [
+        {"status": s or "UNKNOWN", "count": int(c)}
+        for s, c in job_rows
+    ]
+
+    # Application status distribution
+    app_rows = (
+        db.session.query(JobApplication.status, db.func.count(JobApplication.id))
+        .group_by(JobApplication.status)
+        .all()
+    )
+    application_status_distribution = [
+        {"status": s.value if s else "UNKNOWN", "count": int(c)}
+        for s, c in app_rows
+    ]
+
+    # HR approval status
+    hr_rows = (
+        db.session.query(HRRegistration.approval_status, db.func.count(HRRegistration.id))
+        .group_by(HRRegistration.approval_status)
+        .all()
+    )
+    hr_approval_status = [
+        {"status": s or "UNKNOWN", "count": int(c)}
+        for s, c in hr_rows
+    ]
+
+    # Recent platform activity from AuditLog
+    recent_logs = (
+        AuditLog.query.order_by(AuditLog.id.desc())
+        .limit(8)
+        .all()
+    )
+    recent_activity = [
+        {
+            "id": log.id,
+            "action": log.action,
+            "created_at": log.created_at.isoformat() if log.created_at else None,
+        }
+        for log in recent_logs
+    ]
+
     return jsonify({
         "total_users": total_users,
-        "total_applications": total_applications
+        "total_applications": total_applications,
+        "kpis": {
+            "total_registered_users": total_users,
+            "total_hr_accounts": total_hr_accounts,
+            "pending_hr_approvals": pending_hr_approvals,
+            "approved_hr_accounts": approved_hr_accounts,
+            "rejected_hr_approvals": rejected_hr_approvals,
+            "total_job_postings": total_job_postings,
+            "published_jobs": published_jobs,
+            "total_applications": total_applications,
+            "active_applications": active_applications,
+        },
+        "charts": {
+            "user_registrations": user_registrations,
+            "job_postings_by_status": job_postings_by_status,
+            "application_status_distribution": application_status_distribution,
+            "hr_approval_status": hr_approval_status,
+        },
+        "recent_activity": recent_activity,
+    }), 200
+
+
+@app.route("/api/admin/jobs", methods=["GET"])
+@role_required(Role.ADMIN)
+def admin_list_jobs():
+    search = (request.args.get("search") or "").strip().lower()
+    status_filter = (request.args.get("status") or "").strip().upper()
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(50, max(1, request.args.get("per_page", 10, type=int)))
+
+    app_count_subq = (
+        db.session.query(
+            JobApplication.job_id,
+            db.func.count(JobApplication.id).label("applicants_count"),
+        )
+        .filter(JobApplication.job_id.isnot(None))
+        .group_by(JobApplication.job_id)
+        .subquery()
+    )
+
+    query = (
+        db.session.query(
+            Job,
+            User,
+            db.func.coalesce(app_count_subq.c.applicants_count, 0).label("applicants_count"),
+        )
+        .join(User, Job.hr_user_id == User.id)
+        .outerjoin(app_count_subq, Job.id == app_count_subq.c.job_id)
+    )
+
+    if status_filter and status_filter != "ALL":
+        query = query.filter(Job.status == status_filter)
+
+    if search:
+        pattern = f"%{search}%"
+        query = query.filter(
+            db.or_(
+                Job.title.ilike(pattern),
+                Job.company_name.ilike(pattern),
+                Job.location.ilike(pattern),
+                User.username.ilike(pattern),
+                User.email.ilike(pattern),
+            )
+        )
+
+    total = query.count()
+    rows = (
+        query.order_by(Job.id.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+        .all()
+    )
+
+    return jsonify({
+        "jobs": [
+            {
+                "id": job.id,
+                "title": job.title,
+                "company_name": job.company_name,
+                "hr_name": hr_user.username,
+                "hr_email": hr_user.email,
+                "status": job.status,
+                "location": job.location,
+                "work_mode": job.work_mode,
+                "employment_type": job.employment_type,
+                "application_deadline": job.application_deadline.isoformat() if job.application_deadline else None,
+                "vacancies": job.vacancies,
+                "applicants_count": int(cnt or 0),
+            }
+            for job, hr_user, cnt in rows
+        ],
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "pages": (total + per_page - 1) // per_page,
+        },
     }), 200
 
 

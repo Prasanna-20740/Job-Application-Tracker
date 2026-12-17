@@ -191,3 +191,39 @@ def test_admin_cannot_impersonate_another_admin(
     assert response.json["error"] == (
         "Cannot impersonate another admin"
     )
+
+
+def test_admin_list_jobs_authorization(client, db, factories, admin_headers):
+    from datetime import date, timedelta
+
+    hr_user = factories["user"].create(role=app_module.Role.HR, approval_status="APPROVED")
+    db.session.flush()
+    job = app_module.Job(
+        hr_user_id=hr_user.id,
+        company_name="Acme Corp",
+        title="Platform Engineer",
+        description="Build reliable services",
+        required_skills="Python, Flask",
+        experience_level="1-3 years",
+        employment_type="Full-time",
+        work_mode="Remote",
+        location="Bengaluru",
+        vacancies=2,
+        application_deadline=date.today() + timedelta(days=10),
+        status="PUBLISHED",
+    )
+    db.session.add(job)
+    db.session.flush()
+
+    # Admin succeeds (200)
+    res = client.get("/api/admin/jobs", headers=admin_headers)
+    assert res.status_code == 200
+    assert any(j["title"] == "Platform Engineer" for j in res.json["jobs"])
+
+    # USER blocked (403)
+    user_res = client.get("/api/admin/jobs")
+    assert user_res.status_code == 403
+
+    # Unauthenticated blocked (401)
+    anon = client.application.test_client()
+    assert anon.get("/api/admin/jobs").status_code == 401

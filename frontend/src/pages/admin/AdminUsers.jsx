@@ -2,19 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Users, ShieldCheck, UserCheck, Search, Trash2 } from 'lucide-react';
 import api from '../../services/api';
+import { formatEnumLabel, getStatusBadgeClass, getStatusDotClass } from '../../utils/formatEnum';
 import useAuth from '../../hooks/useAuth';
-
-const ROLE_BADGES = {
-  ADMIN: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  HR: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
-  USER: 'bg-slate-500/10 text-slate-600 dark:text-slate-300',
-};
-
-const STATUS_BADGES = {
-  APPROVED: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  PENDING: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  REJECTED: 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
-};
 
 export default function AdminUsers() {
   const { user: currentUser } = useAuth();
@@ -206,12 +195,9 @@ export default function AdminUsers() {
                     <td className="px-4 py-3 font-mono text-xs">{u.hr_details?.cin_number || '—'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{u.hr_details?.company_address || '—'}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          STATUS_BADGES[u.hr_details?.approval_status || u.approval_status || 'APPROVED'] || ''
-                        }`}
-                      >
-                        {u.hr_details?.approval_status || u.approval_status || 'APPROVED'}
+                      <span className={getStatusBadgeClass(u.hr_details?.approval_status || u.approval_status || 'APPROVED')}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(u.hr_details?.approval_status || u.approval_status || 'APPROVED')}`} />
+                        {formatEnumLabel(u.hr_details?.approval_status || u.approval_status || 'APPROVED')}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -236,21 +222,15 @@ export default function AdminUsers() {
                     <td className="px-4 py-3">{u.username}</td>
                     <td className="px-4 py-3 text-muted-foreground">{u.email}</td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          ROLE_BADGES[u.role] || 'bg-primary/10 text-primary'
-                        }`}
-                      >
-                        {u.role}
+                      <span className={getStatusBadgeClass(u.role)}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(u.role)}`} />
+                        {formatEnumLabel(u.role)}
                       </span>
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          STATUS_BADGES[u.approval_status || 'APPROVED'] || ''
-                        }`}
-                      >
-                        {u.approval_status || 'APPROVED'}
+                      <span className={getStatusBadgeClass(u.approval_status || 'APPROVED')}>
+                        <span className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(u.approval_status || 'APPROVED')}`} />
+                        {formatEnumLabel(u.approval_status || 'APPROVED')}
                       </span>
                     </td>
                     <td className="px-4 py-3">

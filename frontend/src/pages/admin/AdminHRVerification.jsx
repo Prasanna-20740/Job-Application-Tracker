@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, Clock, XCircle, Building2, Eye } from 'lucide-react';
 import api from '../../services/api';
+import { formatEnumLabel, getStatusBadgeClass, getStatusDotClass } from '../../utils/formatEnum';
 
 export default function AdminHRVerification() {
   const [requests, setRequests] = useState([]);
@@ -196,8 +197,9 @@ export default function AdminHRVerification() {
                   <td className="px-4 py-3 font-mono text-xs">{req.cin_number || '—'}</td>
                   <td className="px-4 py-3">{req.company_type}</td>
                   <td className="px-4 py-3">
-                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold">
-                      {req.approval_status}
+                    <span className={getStatusBadgeClass(req.approval_status)}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(req.approval_status)}`} />
+                      {formatEnumLabel(req.approval_status)}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -243,7 +245,13 @@ export default function AdminHRVerification() {
             <p><strong>HR Name:</strong> {selected.hr_name}</p>
             <p><strong>HR Email:</strong> {selected.hr_email}</p>
             <p><strong>Address:</strong> {selected.company_address}</p>
-            <p><strong>Status:</strong> {selected.approval_status}</p>
+            <p className="flex items-center gap-2">
+              <strong>Status:</strong>
+              <span className={getStatusBadgeClass(selected.approval_status)}>
+                <span className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(selected.approval_status)}`} />
+                {formatEnumLabel(selected.approval_status)}
+              </span>
+            </p>
             {selected.rejection_reason && (
               <p className="sm:col-span-2 text-rose-600">
                 <strong>Rejection Reason:</strong> {selected.rejection_reason}
