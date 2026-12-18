@@ -32,7 +32,23 @@ export class DashboardPage {
     await this.company.fill(company);
     await this.role.fill(role);
 
-    await this.submitApplicationButton.click();
+    const [response] = await Promise.all([
+      this.page.waitForResponse(
+        (res) =>
+          res.url().includes('/api/applications') &&
+          res.request().method() === 'POST',
+        { timeout: 15000 },
+      ),
+      this.submitApplicationButton.click(),
+    ]);
+
+    if (response.status() !== 201) {
+      const body = await response.text().catch(() => '');
+      throw new Error(
+        `POST /api/applications failed with status ${response.status()}: ${body}`,
+      );
+    }
+
     await this.dialog.waitFor({ state: 'hidden', timeout: 15000 });
   }
 

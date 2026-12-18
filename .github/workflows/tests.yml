@@ -1,4 +1,4 @@
-﻿name: Job Tracker CI
+name: Job Tracker CI
 
 on:
   push:
@@ -111,7 +111,7 @@ jobs:
 
       - name: Start Flask API
         run: |
-          nohup gunicorn --workers 2 --bind 127.0.0.1:5003 app:app > backend.log 2>&1 &
+          nohup gunicorn --worker-class gthread --workers 2 --threads 16 --timeout 60 --bind 127.0.0.1:5003 app:app > backend.log 2>&1 &
           for i in {1..30}; do
             if curl --fail http://127.0.0.1:5003/api/health; then
               echo "Backend is healthy"
