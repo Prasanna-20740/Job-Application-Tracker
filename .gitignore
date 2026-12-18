@@ -46,3 +46,7 @@ day20_locust_*.csv
 
 # Development Dockerfile backups
 Dockerfile.day33-backup
+
+# Playwright generated files
+frontend/playwright-report/
+frontend/test-results/

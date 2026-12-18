@@ -23,6 +23,15 @@ export async function updateApplication(applicationId, applicationData) {
   return response.data;
 }
 
+// Delete application
+export async function deleteApplication(applicationId) {
+  const response = await api.delete(
+    `/applications/${applicationId}`,
+  );
+
+  return response.data;
+}
+
 // Upload PDF resume
 export async function uploadResume(applicationId, file, onUploadProgress) {
   const formData = new FormData();

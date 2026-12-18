@@ -1,12 +1,11 @@
-
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import {
   getApplications,
   createApplication,
   updateApplication,
+  deleteApplication,
 } from '../services/applicationService';
-
 const DEFAULT_PAGE_SIZE = 5;
 
 export const useApplicationStore = create(
@@ -50,8 +49,7 @@ export const useApplicationStore = create(
             {
               loading: false,
               error:
-                error.response?.data?.error ||
-                'Failed to load applications',
+                error.response?.data?.error || 'Failed to load applications',
             },
             false,
             'applications/fetchError',
@@ -68,10 +66,7 @@ export const useApplicationStore = create(
 
           set(
             (state) => ({
-              applications: [
-                result.application,
-                ...state.applications,
-              ],
+              applications: [result.application, ...state.applications],
               pagination: {
                 ...state.pagination,
                 currentPage: 1,
@@ -85,15 +80,13 @@ export const useApplicationStore = create(
         } catch (error) {
           set({
             error:
-              error.response?.data?.error ||
-              'Failed to create application',
+              error.response?.data?.error || 'Failed to create application',
           });
 
           throw error;
         }
       },
 
-      
       // Update application status
       updateStatus: async (applicationId, newStatus) => {
         const previousApplications = get().applications;
@@ -134,6 +127,33 @@ export const useApplicationStore = create(
         }
       },
 
+      // Delete application
+      deleteApplication: async (applicationId) => {
+        set({ error: '' });
+
+        try {
+          await deleteApplication(applicationId);
+
+          set(
+            (state) => ({
+              applications: state.applications.filter(
+                (application) => application.id !== applicationId,
+              ),
+            }),
+            false,
+            'applications/delete',
+          );
+
+          return true;
+        } catch (error) {
+          set({
+            error:
+              error.response?.data?.error || 'Failed to delete application',
+          });
+
+          return false;
+        }
+      },
 
       // Change status filter
       setStatusFilter: (status) => {
@@ -191,10 +211,7 @@ export const selectPaginatedApplications = (state) => {
 
   const startIndex = (currentPage - 1) * pageSize;
 
-  return filteredApplications.slice(
-    startIndex,
-    startIndex + pageSize,
-  );
+  return filteredApplications.slice(startIndex, startIndex + pageSize);
 };
 
 // Selector: calculate total pages
@@ -202,8 +219,5 @@ export const selectTotalPages = (state) => {
   const filteredApplications = selectFilteredApplications(state);
   const { pageSize } = state.pagination;
 
-  return Math.max(
-    1,
-    Math.ceil(filteredApplications.length / pageSize),
-  );
+  return Math.max(1, Math.ceil(filteredApplications.length / pageSize));
 };

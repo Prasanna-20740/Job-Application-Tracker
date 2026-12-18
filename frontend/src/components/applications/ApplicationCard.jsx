@@ -1,7 +1,11 @@
-
 import { memo } from 'react';
 import PropTypes from 'prop-types';
-import { Building2, CalendarDays, BriefcaseBusiness } from 'lucide-react';
+import {
+  Building2,
+  CalendarDays,
+  BriefcaseBusiness,
+  Trash2,
+} from 'lucide-react';
 
 import {
   Select,
@@ -11,23 +15,19 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 
-const STATUSES = [
-  'APPLIED',
-  'PHONE_SCREEN',
-  'INTERVIEW',
-  'OFFER',
-  'REJECTED',
-];
+const STATUSES = ['APPLIED', 'PHONE_SCREEN', 'INTERVIEW', 'OFFER', 'REJECTED'];
 
 const STATUS_STYLES = {
   APPLIED: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-  PHONE_SCREEN: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
-  INTERVIEW: 'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
+  PHONE_SCREEN:
+    'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+  INTERVIEW:
+    'bg-yellow-100 text-yellow-700 dark:bg-yellow-950 dark:text-yellow-300',
   OFFER: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
   REJECTED: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300',
 };
 
-function ApplicationCard({ application, onStatusChange }) {
+function ApplicationCard({ application, onStatusChange, onDelete }) {
   const statusLabel = application.status.replaceAll('_', ' ');
 
   return (
@@ -83,7 +83,9 @@ function ApplicationCard({ application, onStatusChange }) {
 
         <Select
           value={application.status}
-          onValueChange={(newStatus) => onStatusChange(newStatus, application.id)}
+          onValueChange={(newStatus) =>
+            onStatusChange(newStatus, application.id)
+          }
         >
           <SelectTrigger className="w-full">
             <SelectValue />
@@ -98,6 +100,25 @@ function ApplicationCard({ application, onStatusChange }) {
           </SelectContent>
         </Select>
       </div>
+      <div className="border-t border-border pt-4">
+        <button
+          type="button"
+          onClick={() => {
+            const confirmed = window.confirm(
+              `Are you sure you want to delete the application at ${application.company}?`,
+            );
+
+            if (confirmed) {
+              onDelete(application.id);
+            }
+          }}
+          className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10"
+          aria-label={`Delete ${application.company} application`}
+        >
+          <Trash2 className="size-4" />
+          Delete Application
+        </button>
+      </div>
     </article>
   );
 }
@@ -111,6 +132,7 @@ ApplicationCard.propTypes = {
     applied_date: PropTypes.string,
   }).isRequired,
   onStatusChange: PropTypes.func.isRequired,
+  onDelete: PropTypes.func.isRequired,
 };
 
 export default memo(ApplicationCard);

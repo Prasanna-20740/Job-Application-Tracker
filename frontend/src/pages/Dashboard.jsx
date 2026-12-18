@@ -1,4 +1,3 @@
-
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -21,7 +20,7 @@ import {
   selectTotalPages,
 } from '../store/applicationStore';
 
-import ApplicationCard from "../components/applications/ApplicationCard";
+import ApplicationCard from '../components/applications/ApplicationCard';
 const ApplicationForm = lazy(
   () => import('../components/applications/ApplicationForm'),
 );
@@ -52,13 +51,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 
-const STATUSES = [
-  'APPLIED',
-  'PHONE_SCREEN',
-  'INTERVIEW',
-  'OFFER',
-  'REJECTED',
-];
+const STATUSES = ['APPLIED', 'PHONE_SCREEN', 'INTERVIEW', 'OFFER', 'REJECTED'];
 
 function Dashboard() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -87,17 +80,15 @@ function Dashboard() {
     (state) => state.fetchApplications,
   );
 
-  const updateStatus = useApplicationStore(
-    (state) => state.updateStatus,
+  const updateStatus = useApplicationStore((state) => state.updateStatus);
+
+  const deleteApplication = useApplicationStore(
+    (state) => state.deleteApplication,
   );
 
-  const setStatusFilter = useApplicationStore(
-    (state) => state.setStatusFilter,
-  );
+  const setStatusFilter = useApplicationStore((state) => state.setStatusFilter);
 
-  const setCurrentPage = useApplicationStore(
-    (state) => state.setCurrentPage,
-  );
+  const setCurrentPage = useApplicationStore((state) => state.setCurrentPage);
 
   // Fetch applications on page load
   useEffect(() => {
@@ -181,6 +172,20 @@ function Dashboard() {
     [handleStatusChange],
   );
 
+  // Handle application deletion
+  const handleDeleteApplication = useCallback(
+    async (applicationId) => {
+      const success = await deleteApplication(applicationId);
+
+      if (success) {
+        toast.success('Application deleted successfully');
+      } else {
+        toast.error('Failed to delete application');
+      }
+    },
+    [deleteApplication],
+  );
+
   // Handle successful application creation
   function handleApplicationAdded() {
     setDialogOpen(false);
@@ -200,7 +205,6 @@ function Dashboard() {
 
   return (
     <div className="space-y-8">
-
       {/* Dashboard Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -238,7 +242,6 @@ function Dashboard() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-muted-foreground">
@@ -271,9 +274,7 @@ function Dashboard() {
 
         <div className="rounded-xl border border-border bg-card p-5 shadow-sm sm:col-span-2 lg:col-span-1">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-muted-foreground">
-              Offers
-            </p>
+            <p className="text-sm font-medium text-muted-foreground">Offers</p>
             <Trophy className="size-5 text-green-500" />
           </div>
           <p className="mt-3 text-3xl font-bold text-foreground">
@@ -283,12 +284,10 @@ function Dashboard() {
             Job offers received
           </p>
         </div>
-
       </div>
 
       {/* Applications Section */}
       <section className="space-y-5">
-
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-xl font-semibold text-foreground">
@@ -300,12 +299,8 @@ function Dashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-
             {/* Status Filter */}
-            <Select
-              value={filters.status}
-              onValueChange={handleFilterChange}
-            >
+            <Select value={filters.status} onValueChange={handleFilterChange}>
               <SelectTrigger className="w-[170px]">
                 <SelectValue placeholder="Filter status" />
               </SelectTrigger>
@@ -340,7 +335,6 @@ function Dashboard() {
             >
               <List className="size-4" />
             </Button>
-
           </div>
         </div>
 
@@ -362,9 +356,7 @@ function Dashboard() {
             <p className="font-medium text-destructive">
               Failed to load applications
             </p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {error}
-            </p>
+            <p className="mt-2 text-sm text-muted-foreground">{error}</p>
             <Button
               variant="outline"
               className="mt-4"
@@ -386,10 +378,7 @@ function Dashboard() {
             <p className="mt-2 text-sm text-muted-foreground">
               Add your first job application to get started.
             </p>
-            <Button
-              className="mt-5"
-              onClick={() => setDialogOpen(true)}
-            >
+            <Button className="mt-5" onClick={() => setDialogOpen(true)}>
               <Plus className="mr-2 size-4" />
               Add Application
             </Button>
@@ -407,6 +396,7 @@ function Dashboard() {
                   key={application.id}
                   application={application}
                   onStatusChange={handleCardStatusChange}
+                  onDelete={handleDeleteApplication}
                 />
               ))}
             </div>
@@ -458,51 +448,41 @@ function Dashboard() {
                         </Select>
                       </TableCell>
 
-                      <TableCell>
-                        {application.applied_date || '—'}
-                      </TableCell>
+                      <TableCell>{application.applied_date || '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
           )}
-
       </section>
 
       {/* Pagination */}
-      {!loading &&
-        !error &&
-        filteredApplications.length > 0 && (
-          <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-5 sm:flex-row">
-            <p className="text-sm text-muted-foreground">
-              Page {pagination.currentPage} of {totalPages}
-            </p>
+      {!loading && !error && filteredApplications.length > 0 && (
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-5 sm:flex-row">
+          <p className="text-sm text-muted-foreground">
+            Page {pagination.currentPage} of {totalPages}
+          </p>
 
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                disabled={pagination.currentPage <= 1}
-                onClick={() =>
-                  handlePageChange(pagination.currentPage - 1)
-                }
-              >
-                Previous
-              </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              disabled={pagination.currentPage <= 1}
+              onClick={() => handlePageChange(pagination.currentPage - 1)}
+            >
+              Previous
+            </Button>
 
-              <Button
-                variant="outline"
-                disabled={pagination.currentPage >= totalPages}
-                onClick={() =>
-                  handlePageChange(pagination.currentPage + 1)
-                }
-              >
-                Next
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              disabled={pagination.currentPage >= totalPages}
+              onClick={() => handlePageChange(pagination.currentPage + 1)}
+            >
+              Next
+            </Button>
           </div>
-        )}
-
+        </div>
+      )}
     </div>
   );
 }

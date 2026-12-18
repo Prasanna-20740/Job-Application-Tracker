@@ -4199,6 +4199,7 @@ def update_application(path: ApplicationPath, body: ApplicationUpdate):
     description="Delete a job application belonging to the logged-in user",
     security=security
 )
+
 @jwt_required()
 def delete_application(path: ApplicationPath):
     application_id = path.application_id
@@ -4206,30 +4207,11 @@ def delete_application(path: ApplicationPath):
     try:
         current_user_id = int(get_jwt_identity())
 
-        print("DEBUG DELETE FUNCTION CALLED")
-        print("DEBUG application_id:", application_id)
-        print("DEBUG current_user_id:", current_user_id)
-
         # Find application belonging to current user
-        application_by_id = JobApplication.query.filter_by(
-              id=application_id
-        ).first()
-
-        print("DEBUG application by ID:", application_by_id)
-
-        if application_by_id:
-           print("DEBUG DB application ID:", application_by_id.id)
-           print("DEBUG DB user ID:", application_by_id.user_id)
-           print("DEBUG DB company:", application_by_id.company)
-
         application = JobApplication.query.filter_by(
             id=application_id,
             user_id=current_user_id
         ).first()
-
-        print("DEBUG ownership query result:", application)
-
-        print("DEBUG application found:", application is not None)
 
         if application is None:
             return jsonify({
@@ -4239,6 +4221,7 @@ def delete_application(path: ApplicationPath):
             }), 404
 
         resume_path = application.resume_path
+
 
         # Delete application
         deleted_application = application_service.delete_application(
