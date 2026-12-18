@@ -71,7 +71,7 @@ export default function AdminDashboard() {
       <div className="space-y-6">
         <div className="h-20 animate-pulse rounded-2xl border border-border bg-muted/40" />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, i) => (
+          {Array.from({ length: 9 }).map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-2xl border border-border bg-muted/40" />
           ))}
         </div>
@@ -183,6 +183,14 @@ export default function AdminDashboard() {
       icon: Activity,
       color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
       to: '/admin/applications',
+    },
+        {
+      label: 'Total API Calls',
+      value: kpis.total_api_calls ?? data?.total_api_calls ?? 0,
+      sub: 'Since metrics tracking enabled',
+      icon: Activity,
+      color: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
+      to: null,
     },
   ];
 

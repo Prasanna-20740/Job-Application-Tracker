@@ -1,7 +1,5 @@
-
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthProvider';
 import PrivateRoute from './components/PrivateRoute';
 import ErrorBoundary from './components/errors/ErrorBoundary';
@@ -101,8 +99,15 @@ function App() {
               }
             />
 
+
+
             {/* Admin Portal */}
             <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
+              <Route
+                path="/admin"
+                element={<Navigate to="/admin/dashboard" replace />}
+              />
+
               <Route
                 element={
                   <Suspense fallback={<PageLoading />}>

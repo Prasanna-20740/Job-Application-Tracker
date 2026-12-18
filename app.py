@@ -181,6 +181,30 @@ notification_redis = Redis.from_url(
     socket_timeout=2
 )
 
+# --------------------------------------------------
+# API Usage Metrics
+# --------------------------------------------------
+
+API_CALLS_COUNTER_KEY = "metrics:api_calls:total"
+
+
+@app.before_request
+def count_api_requests():
+    """Count API requests using Redis."""
+    if (
+        request.path.startswith("/api/")
+        and request.path not in {
+            "/api/health",
+            "/api/admin/dashboard",
+        }
+        and request.method != "OPTIONS"
+    ):
+        try:
+            notification_redis.incr(API_CALLS_COUNTER_KEY)
+        except Exception:
+            # Metrics failure must not interrupt API requests.
+            pass
+
 # Upload Configuration
 app.config["UPLOAD_FOLDER"] = os.path.join(
     app.root_path, "uploads"
@@ -1374,6 +1398,13 @@ def admin_dashboard():
     total_users = User.query.count()
     total_applications = JobApplication.query.count()
 
+    try:
+        total_api_calls = int(
+            notification_redis.get(API_CALLS_COUNTER_KEY) or 0
+        )
+    except Exception:
+        total_api_calls = 0
+
     total_hr_accounts = User.query.filter_by(role=Role.HR).count()
     pending_hr_approvals = HRRegistration.query.filter_by(approval_status="PENDING").count()
     approved_hr_accounts = HRRegistration.query.filter_by(approval_status="APPROVED").count()
@@ -1447,6 +1478,8 @@ def admin_dashboard():
     return jsonify({
         "total_users": total_users,
         "total_applications": total_applications,
+        "total_api_calls": total_api_calls,
+        "api_calls_tracking": "since_counter_enabled",
         "kpis": {
             "total_registered_users": total_users,
             "total_hr_accounts": total_hr_accounts,
@@ -1457,6 +1490,7 @@ def admin_dashboard():
             "published_jobs": published_jobs,
             "total_applications": total_applications,
             "active_applications": active_applications,
+            "total_api_calls": total_api_calls
         },
         "charts": {
             "user_registrations": user_registrations,
@@ -3082,7 +3116,10 @@ def admin_delete_user(user_id):
 # --------------------------------------------------
 # Admin Impersonate User API
 # --------------------------------------------------
-
+@app.route(
+    "/api/admin/users/<int:user_id>/impersonate",
+    methods=["POST"]
+)
 @app.route(
     "/admin/users/<int:user_id>/impersonate",
     methods=["POST"]

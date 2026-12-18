@@ -151,7 +151,8 @@ function SidebarContent({ variant = 'aside', onNavigate, onLogout }) {
 }
 
 function Layout() {
-  const { logout, user } = useAuth();
+  const { logout, user, isImpersonating, stopImpersonation } = useAuth();
+
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -175,6 +176,15 @@ function Layout() {
       navigate('/login', { replace: true });
     }
   }
+
+  function handleStopImpersonation() {
+  try {
+    stopImpersonation();
+    navigate('/admin/dashboard', { replace: true });
+  } catch (error) {
+    console.error('Failed to stop impersonation:', error);
+  }
+}
 
   // Close drawer when screen becomes tablet/desktop
   useEffect(() => {
@@ -323,6 +333,26 @@ function Layout() {
           <div className="h-0.5 w-full bg-gradient-to-r from-[#FFC845] via-[#FFC845]/40 to-transparent" />
         </header>
 
+        {isImpersonating && (
+  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-3">
+    <div>
+      <p className="font-semibold text-amber-700 dark:text-amber-400">
+        Impersonation Active
+      </p>
+      <p className="text-xs text-muted-foreground">
+        You are viewing this application as {user?.username || user?.email}.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      onClick={handleStopImpersonation}
+      className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+    >
+      Stop Impersonation
+    </button>
+  </div>
+)}
         {/* Main Content */}
         <main className="w-full min-w-0 flex-1 px-4 py-5 text-sm sm:px-5 sm:py-6 lg:px-8">
           <div className="mx-auto w-full max-w-6xl">

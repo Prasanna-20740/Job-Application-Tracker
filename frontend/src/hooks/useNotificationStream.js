@@ -1,5 +1,6 @@
 
 import { useEffect } from 'react';
+import { refreshAdminAccessToken } from '../services/api';
 
 export default function useNotificationStream(onNotification) {
   useEffect(() => {
@@ -7,18 +8,30 @@ export default function useNotificationStream(onNotification) {
 
     const connectStream = async () => {
       try {
-        const accessToken = sessionStorage.getItem('access_token');
+        const isAdminImpersonating =
+          (window.location.pathname === '/admin' ||
+            window.location.pathname.startsWith('/admin/')) &&
+          sessionStorage.getItem('is_impersonating') === 'true';
+        let accessToken = isAdminImpersonating
+          ? sessionStorage.getItem('admin_access_token')
+          : sessionStorage.getItem('access_token');
 
         if (!accessToken) return;
 
-        const response = await fetch('/api/notifications/stream', {
+        const requestStream = (token) => fetch('/api/notifications/stream', {
           method: 'GET',
           headers: {
-            Authorization: `Bearer ${accessToken}`,
+            Authorization: `Bearer ${token}`,
             Accept: 'text/event-stream',
           },
           signal: controller.signal,
         });
+
+        let response = await requestStream(accessToken);
+        if (response.status === 401 && isAdminImpersonating) {
+          accessToken = await refreshAdminAccessToken();
+          response = await requestStream(accessToken);
+        }
 
         if (!response.ok) {
           throw new Error(`SSE connection failed: ${response.status}`);

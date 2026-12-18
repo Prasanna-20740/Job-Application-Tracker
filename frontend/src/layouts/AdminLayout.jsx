@@ -35,7 +35,12 @@ const ADMIN_NAV = [
 ];
 
 export default function AdminLayout() {
-  const { logout, user } = useAuth();
+  const {
+  logout,
+  user,
+  isImpersonating,
+  stopImpersonation,
+} = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -61,6 +66,16 @@ export default function AdminLayout() {
     setMenuOpen(false);
     await logout();
     navigate('/login', { replace: true });
+  };
+
+  const handleStopImpersonation = () => {
+    try {
+      setMenuOpen(false);
+      stopImpersonation();
+      navigate('/admin/dashboard', { replace: true });
+    } catch (error) {
+      console.error('Failed to stop impersonation:', error);
+    }
   };
 
   return (
@@ -227,6 +242,15 @@ export default function AdminLayout() {
                     <p className="truncate text-xs font-semibold">{user?.username || 'Admin'}</p>
                     <p className="truncate text-[11px] text-muted-foreground">{user?.email || 'Administrator'}</p>
                   </div>
+                  {isImpersonating && (
+                    <button
+                      type="button"
+                      onClick={handleStopImpersonation}
+                      className="mt-1 flex w-full items-center gap-2 rounded-lg border border-amber-500/30 px-2.5 py-2 text-xs font-medium text-amber-600 hover:bg-amber-500/10"
+                    >
+                      <ShieldCheck className="h-3.5 w-3.5" /> Stop Impersonation
+                    </button>
+                  )}
                   <NavLink
                     to="/admin/profile"
                     onClick={() => setMenuOpen(false)}

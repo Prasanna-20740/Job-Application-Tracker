@@ -157,6 +157,15 @@ def test_admin_can_impersonate_user(
     assert audit is not None
     assert audit.actor_user_id == admin_user.id
 
+    api_target = factories["user"].create()
+    db.session.flush()
+    api_response = client.post(
+        f"/api/admin/users/{api_target.id}/impersonate",
+        headers=admin_headers
+    )
+    assert api_response.status_code == 200
+    assert api_response.json["user"]["id"] == api_target.id
+
 
 def test_normal_user_cannot_impersonate(
     client,

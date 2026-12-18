@@ -9,7 +9,11 @@ function getDefaultDashboard(role) {
 }
 
 export default function PrivateRoute({ allowedRoles }) {
-  const { isAuthenticated, isLoading, user } = useAuth();
+  const {
+    isAuthenticated,
+    isLoading,
+    user,
+  } = useAuth();
 
   if (isLoading) {
     return <p>Checking authentication...</p>;
@@ -19,10 +23,13 @@ export default function PrivateRoute({ allowedRoles }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user?.role || 'USER')) {
-    return <Navigate to={getDefaultDashboard(user?.role)} replace />;
+  const userRole = user?.role || 'USER';
+  const hasAllowedRole =
+    !allowedRoles || allowedRoles.includes(userRole);
+
+  if (!hasAllowedRole) {
+    return <Navigate to={getDefaultDashboard(userRole)} replace />;
   }
 
   return <Outlet />;
 }
-

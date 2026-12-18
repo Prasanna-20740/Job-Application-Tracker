@@ -25,7 +25,12 @@ const HR_NAV = [
 ];
 
 export default function HrLayout() {
-  const { logout } = useAuth();
+  const {
+  logout,
+  user,
+  isImpersonating,
+  stopImpersonation,
+} = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -44,6 +49,15 @@ export default function HrLayout() {
       navigate('/login', { replace: true });
     }
   }
+
+  function handleStopImpersonation() {
+  try {
+    stopImpersonation();
+    navigate('/admin/dashboard', { replace: true });
+  } catch (error) {
+    console.error('Failed to stop impersonation:', error);
+  }
+}
 
   return (
     <div className="flex min-h-screen w-full bg-background text-foreground">
@@ -149,6 +163,25 @@ export default function HrLayout() {
             </button>
           </div>
         </header>
+                {isImpersonating && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/30 bg-amber-500/10 px-4 py-3">
+            <div>
+              <p className="font-semibold text-amber-700 dark:text-amber-400">
+                Impersonation Active
+              </p>
+              <p className="text-xs text-muted-foreground">
+                You are viewing this application as {user?.username || user?.email}.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleStopImpersonation}
+              className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700"
+            >
+              Stop Impersonation
+            </button>
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
           <div className="mx-auto max-w-6xl">
