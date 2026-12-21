@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Sparkles,
   X,
   Search,
   UserRound,
@@ -23,6 +24,7 @@ import jobTrackLogo from '@/assets/JobTrack_Logo_Square_80.png';
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: ['ADMIN', 'USER'] },
   { to: '/job-openings', label: 'New Job Openings', icon: BriefcaseBusiness, roles: ['ADMIN', 'USER'] },
+  { to: '/recommended-jobs', label: 'Recommended Jobs', icon: Sparkles, roles: ['USER'] },
   { to: '/my-applications', label: 'My Applications', icon: ClipboardCheck, roles: ['ADMIN', 'USER'] },
   { to: '/applications', label: 'Applications', icon: Briefcase, roles: ['ADMIN', 'USER'] },
   { to: '/job-search', label: 'Job Search', icon: Search, roles: ['ADMIN', 'USER'] },

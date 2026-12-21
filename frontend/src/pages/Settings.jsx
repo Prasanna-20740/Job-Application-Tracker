@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/button';
@@ -40,6 +41,7 @@ function Settings() {
     username: '',
     email: '',
     timezone: 'Asia/Kolkata',
+    preferred_location: '',
   });
 
   const [password, setPassword] = useState({
@@ -62,9 +64,13 @@ function Settings() {
           username: data.user?.username ?? '',
           email: data.user?.email ?? '',
           timezone: data.user?.timezone ?? 'Asia/Kolkata',
+          preferred_location:
+            data.user?.preferred_location ?? '',
         });
 
-        setSlackConfigured(Boolean(data.slack_webhook_configured));
+        setSlackConfigured(
+          Boolean(data.user?.slack_webhook_configured)
+        );
       })
       .catch((error) => {
         if (!isMounted) return;
@@ -100,6 +106,11 @@ function Settings() {
       return;
     }
 
+    if (profile.preferred_location.length > 120) {
+      toast.error('Preferred location must not exceed 120 characters');
+      return;
+    }
+
     try {
       setProfileSaving(true);
 
@@ -107,17 +118,22 @@ function Settings() {
         username: profile.username.trim(),
         email: profile.email.trim(),
         timezone: profile.timezone,
+        preferred_location: profile.preferred_location.trim(),
       });
 
       if (response.user) {
         setProfile({
-          username: response.user.username,
-          email: response.user.email,
-          timezone: response.user.timezone,
+          username: response.user.username ?? '',
+          email: response.user.email ?? '',
+          timezone: response.user.timezone ?? 'Asia/Kolkata',
+          preferred_location:
+            response.user.preferred_location ?? '',
         });
       }
 
-      toast.success(response.message ?? 'Profile updated successfully');
+      toast.success(
+        response.message ?? 'Profile updated successfully'
+      );
     } catch (error) {
       toast.error(
         error.response?.data?.error ?? 'Unable to update profile'
@@ -173,7 +189,9 @@ function Settings() {
         confirm_password: '',
       });
 
-      toast.success(response.message ?? 'Password changed successfully');
+      toast.success(
+        response.message ?? 'Password changed successfully'
+      );
     } catch (error) {
       toast.error(
         error.response?.data?.error ?? 'Unable to change password'
@@ -196,10 +214,14 @@ function Settings() {
 
       const response = await saveSlackWebhook(webhookUrl.trim());
 
-      setSlackConfigured(Boolean(response.slack_webhook_configured));
+      setSlackConfigured(
+        Boolean(response.slack_webhook_configured)
+      );
       setWebhookUrl('');
 
-      toast.success(response.message ?? 'Slack webhook saved successfully');
+      toast.success(
+        response.message ?? 'Slack webhook saved successfully'
+      );
     } catch (error) {
       toast.error(
         error.response?.data?.error ?? 'Unable to save Slack webhook'
@@ -224,7 +246,9 @@ function Settings() {
       setSlackConfigured(false);
       setWebhookUrl('');
 
-      toast.success(response.message ?? 'Slack webhook removed successfully');
+      toast.success(
+        response.message ?? 'Slack webhook removed successfully'
+      );
     } catch (error) {
       toast.error(
         error.response?.data?.error ?? 'Unable to remove Slack webhook'
@@ -266,7 +290,7 @@ function Settings() {
         <div className="mb-5">
           <h2 className="text-lg font-semibold">Profile Settings</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Update your account information and timezone.
+            Update your account information, timezone and preferred job location.
           </p>
         </div>
 
@@ -330,6 +354,32 @@ function Settings() {
                 </option>
               ))}
             </select>
+          </div>
+
+          {/* Preferred Job Location */}
+          <div>
+            <label
+              htmlFor="preferred_location"
+              className="text-sm font-medium"
+            >
+              Preferred Job Location
+            </label>
+
+            <input
+              id="preferred_location"
+              name="preferred_location"
+              type="text"
+              maxLength={120}
+              value={profile.preferred_location}
+              onChange={handleProfileChange}
+              className={inputClass}
+              placeholder="Example: Chennai, Bengaluru, Remote"
+            />
+
+            <p className="mt-2 text-xs text-muted-foreground">
+              Used to improve your AI job recommendations.
+              Leave blank if you are open to any location.
+            </p>
           </div>
 
           <div className="flex justify-end">

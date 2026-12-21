@@ -80,6 +80,8 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/2
       CELERY_RESULT_BACKEND: redis://redis:6379/3
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-local-development-secret-change-before-production}
+    volumes:
+      - uploads_data:/app/uploads
     depends_on:
       db:
         condition: service_healthy

@@ -27,6 +27,7 @@ const HrJobs = lazy(() => import('./pages/hr/HrJobs'));
 const Applications = lazy(() => import('./pages/Applications'));
 const JobSearch = lazy(() => import('./pages/JobSearch'));
 const JobOpenings = lazy(() => import('./pages/JobOpenings'));
+const RecommendedJobs = lazy(() => import('./pages/RecommendedJobs'));
 const JobDetails = lazy(() => import('./pages/JobDetails'));
 const MyApplications = lazy(() => import('./pages/MyApplications'));
 const Analytics = lazy(() => import('./pages/Analytics'));
@@ -51,11 +52,11 @@ function PageLoading() {
 
 function App() {
   return (
-    <ErrorBoundary>
-      <Toaster position="top-right" richColors closeButton />
+    <AuthProvider>
+      <BrowserRouter>
+        <Toaster position="top-right" richColors closeButton />
 
-      <AuthProvider>
-        <BrowserRouter>
+        <ErrorBoundary>
           <Routes>
             {/* Public Routes */}
             <Route
@@ -341,6 +342,18 @@ function App() {
                     </ErrorBoundary>
                   }
                 />
+                <Route element={<PrivateRoute allowedRoles={['USER']} />}>
+                   <Route
+                      path="/recommended-jobs"
+                      element={
+                        <ErrorBoundary>
+                           <Suspense fallback={<PageLoading />}>
+                                <RecommendedJobs />
+                           </Suspense>
+                        </ErrorBoundary>
+                        }
+                    />
+                </Route>
                 <Route
                   path="/my-applications"
                   element={
@@ -420,9 +433,9 @@ function App() {
               }
             />
           </Routes>
-        </BrowserRouter>
-      </AuthProvider>
-    </ErrorBoundary>
+        </ErrorBoundary>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

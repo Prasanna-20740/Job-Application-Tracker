@@ -13,9 +13,10 @@ RUN pip install --no-index --find-links=/wheelhouse --no-cache-dir -r requiremen
 
 COPY . .
 
-RUN mkdir -p /app/uploads \
-    && useradd --create-home appuser \
-    && chown -R appuser:appuser /app
+RUN mkdir -p /app/uploads /home/appuser \
+    && printf 'appuser:x:1000:1000:Application user:/home/appuser:/usr/sbin/nologin\n' >> /etc/passwd \
+    && printf 'appuser:x:1000:\n' >> /etc/group \
+    && chown -R 1000:1000 /app /home/appuser
 
 USER appuser
 

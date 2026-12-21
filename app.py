@@ -374,6 +374,16 @@ class User(db.Model):
         server_default="Asia/Kolkata"
     )
 
+    preferred_location = db.Column(
+        db.String(120),
+        nullable=True
+    )
+
+    resume_path = db.Column(
+        db.String(255),
+        nullable=True
+    )
+
     slack_webhook_encrypted = db.Column(
         db.Text,
         nullable=True
@@ -495,6 +505,150 @@ class Job(db.Model):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
             "published_at": self.published_at.isoformat() if self.published_at else None,
+        }
+
+
+# --------------------------------------------------
+# AI Resume Analysis, Job Analysis & Job Match Models
+# --------------------------------------------------
+
+class UserResumeAnalysis(db.Model):
+    __tablename__ = "user_resume_analyses"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "resume_hash",
+            "analysis_version",
+            name="uq_user_resume_hash_version",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    resume_path = db.Column(db.String(500), nullable=False)
+    resume_hash = db.Column(db.String(64), nullable=False, index=True)
+    status = db.Column(db.String(20), nullable=False, default="PENDING", index=True)
+    skills_json = db.Column(db.JSON, nullable=True)
+    education_json = db.Column(db.JSON, nullable=True)
+    experience_json = db.Column(db.JSON, nullable=True)
+    certifications_json = db.Column(db.JSON, nullable=True)
+    summary = db.Column(db.Text, nullable=True)
+    analysis_version = db.Column(db.String(32), nullable=False, default="v1")
+    error_message = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    analyzed_at = db.Column(db.DateTime, nullable=True)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "resume_path": self.resume_path,
+            "resume_hash": self.resume_hash,
+            "status": self.status,
+            "skills": self.skills_json or [],
+            "education": self.education_json or [],
+            "experience": self.experience_json or [],
+            "certifications": self.certifications_json or [],
+            "summary": self.summary,
+            "analysis_version": self.analysis_version,
+            "error_message": self.error_message,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "analyzed_at": self.analyzed_at.isoformat() if self.analyzed_at else None,
+        }
+
+
+class JobAnalysis(db.Model):
+    __tablename__ = "job_analyses"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "job_id",
+            "analysis_version",
+            name="uq_job_analysis_version",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    job_id = db.Column(db.Integer, db.ForeignKey("jobs.id"), nullable=False, index=True)
+    required_skills_json = db.Column(db.JSON, nullable=True)
+    preferred_skills_json = db.Column(db.JSON, nullable=True)
+    min_experience_years = db.Column(db.Float, nullable=True)
+    max_experience_years = db.Column(db.Float, nullable=True)
+    qualification_json = db.Column(db.JSON, nullable=True)
+    analysis_version = db.Column(db.String(32), nullable=False, default="v1")
+    status = db.Column(db.String(20), nullable=False, default="PENDING", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    analyzed_at = db.Column(db.DateTime, nullable=True)
+
+    job = db.relationship("Job", foreign_keys=[job_id])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "job_id": self.job_id,
+            "required_skills": self.required_skills_json or [],
+            "preferred_skills": self.preferred_skills_json or [],
+            "min_experience_years": self.min_experience_years,
+            "max_experience_years": self.max_experience_years,
+            "qualifications": self.qualification_json or [],
+            "analysis_version": self.analysis_version,
+            "status": self.status,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "analyzed_at": self.analyzed_at.isoformat() if self.analyzed_at else None,
+        }
+
+
+class JobMatch(db.Model):
+    __tablename__ = "job_matches"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "user_id",
+            "job_id",
+            "resume_analysis_id",
+            "job_analysis_id",
+            name="uq_user_job_analysis_match",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    job_id = db.Column(db.Integer, db.ForeignKey("jobs.id"), nullable=False, index=True)
+    resume_analysis_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user_resume_analyses.id"),
+        nullable=False,
+        index=True,
+    )
+    job_analysis_id = db.Column(
+        db.Integer,
+        db.ForeignKey("job_analyses.id"),
+        nullable=False,
+        index=True,
+    )
+    score = db.Column(db.Float, nullable=False, index=True)
+    matched_skills_json = db.Column(db.JSON, nullable=True)
+    missing_skills_json = db.Column(db.JSON, nullable=True)
+    explanation_json = db.Column(db.JSON, nullable=True)
+    computed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+    user = db.relationship("User", foreign_keys=[user_id])
+    job = db.relationship("Job", foreign_keys=[job_id])
+    resume_analysis = db.relationship("UserResumeAnalysis", foreign_keys=[resume_analysis_id])
+    job_analysis = db.relationship("JobAnalysis", foreign_keys=[job_analysis_id])
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "job_id": self.job_id,
+            "resume_analysis_id": self.resume_analysis_id,
+            "job_analysis_id": self.job_analysis_id,
+            "score": self.score,
+            "matched_skills": self.matched_skills_json or [],
+            "missing_skills": self.missing_skills_json or [],
+            "explanation": self.explanation_json or {},
+            "computed_at": self.computed_at.isoformat() if self.computed_at else None,
         }
 
 
@@ -2336,21 +2490,14 @@ def get_public_job(job_id):
     data["already_applied"] = already_applied
     return jsonify({"job": data}), 200
 
-
 @app.route("/api/user/resume", methods=["GET"])
 @role_required(Role.USER, Role.ADMIN)
 def get_user_resume_summary():
     current_user_id = int(get_jwt_identity())
     user = db.session.get(User, current_user_id)
-    latest_with_resume = (
-        JobApplication.query.filter(
-            JobApplication.user_id == current_user_id,
-            JobApplication.resume_path.isnot(None),
-        )
-        .order_by(JobApplication.id.desc())
-        .first()
-    )
-    resume_path = latest_with_resume.resume_path if latest_with_resume else None
+
+    resume_path = user.resume_path if user else None
+
     return jsonify({
         "profile": {
             "username": user.username if user else "",
@@ -2359,10 +2506,11 @@ def get_user_resume_summary():
         "resume": {
             "has_resume": bool(resume_path),
             "resume_path": resume_path,
-            "resume_filename": os.path.basename(resume_path) if resume_path else None,
+            "resume_filename": (
+                os.path.basename(resume_path) if resume_path else None
+            ),
         },
     }), 200
-
 
 @app.route("/api/user/resume", methods=["POST"])
 @role_required(Role.USER, Role.ADMIN)
@@ -2388,6 +2536,19 @@ def upload_user_resume_for_apply():
     file.save(full_path)
     rel_path = os.path.join("uploads", unique_name).replace("\\", "/")
 
+    user = db.session.get(User, current_user_id)
+    if not user:
+        os.remove(full_path)
+        return jsonify({"error": "User not found"}), 404
+
+    try:
+        user.resume_path = rel_path
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        if os.path.exists(full_path):
+            os.remove(full_path)
+        return jsonify({"error": "Failed to save resume"}), 500
     return jsonify({
         "message": "Resume uploaded successfully",
         "resume_path": rel_path,
@@ -2641,6 +2802,7 @@ def get_user_settings():
                 "username": user.username,
                 "email": user.email,
                 "timezone": user.timezone,
+                "preferred_location": user.preferred_location,
                 "slack_webhook_configured": bool(
                     user.slack_webhook_encrypted
                 )
@@ -2670,6 +2832,7 @@ def update_user_profile():
         username = data.get("username")
         email = data.get("email")
         timezone_name = data.get("timezone")
+        preferred_location = data.get("preferred_location")
 
         # Validate username
         if not isinstance(username, str) or not username.strip():
@@ -2720,12 +2883,59 @@ def update_user_profile():
         except (ZoneInfoNotFoundError, ValueError):
             return jsonify({"error": "Invalid timezone"}), 400
 
+        has_preferred_location = "preferred_location" in data
+        if has_preferred_location and preferred_location is not None:
+            if not isinstance(preferred_location, str):
+                return jsonify({
+                    "error": "Preferred location must be text"
+                }), 400
+
+            preferred_location = preferred_location.strip() or None
+
+            if preferred_location and len(preferred_location) > 120:
+                return jsonify({
+                    "error": "Preferred location must not exceed 120 characters"
+                }), 400
+
+
         # Update profile
+        previous_preferred_location = user.preferred_location
+
         user.username = username
         user.email = email
         user.timezone = timezone_name
+        if has_preferred_location:
+            user.preferred_location = preferred_location
 
         db.session.commit()
+
+        # Refresh AI recommendations when preferred location changes
+        if previous_preferred_location != user.preferred_location:
+            try:
+                from tasks import compute_user_matches_task
+
+                latest_analysis = UserResumeAnalysis.query.filter_by(
+                    user_id=user_id,
+                    status="COMPLETED"
+                ).order_by(
+                    UserResumeAnalysis.analyzed_at.desc()
+                ).first()
+
+                if latest_analysis:
+                    compute_user_matches_task.delay(
+                        user_id,
+                        latest_analysis.id
+                    )
+                    logger.info(
+                        "Recommendation refresh queued for user %s",
+                        user_id
+                    )
+
+            except Exception:
+                logger.exception(
+                    "Failed to queue recommendation refresh for user %s",
+                    user_id
+                )
 
         return jsonify({
             "message": "Profile updated successfully",
@@ -2734,6 +2944,7 @@ def update_user_profile():
                 "username": user.username,
                 "email": user.email,
                 "timezone": user.timezone,
+                "preferred_location": user.preferred_location,
                 "slack_webhook_configured": bool(
                     user.slack_webhook_encrypted
                 )
@@ -2747,6 +2958,7 @@ def update_user_profile():
         return jsonify({
             "error": "Profile update failed"
         }), 500
+
 
 
 @app.route("/api/settings/password", methods=["POST"])
@@ -4825,6 +5037,158 @@ def mark_all_notifications_read():
 # --------------------------------------------------
 # Real-Time Notifications - SSE
 # --------------------------------------------------
+
+# --------------------------------------------------
+# AI Resume Analysis & Recommended Jobs APIs
+# --------------------------------------------------
+
+@app.route("/api/ai/resume/analyze", methods=["POST"])
+@role_required(Role.USER)
+@limiter.limit("10 per minute")
+def ai_trigger_resume_analysis():
+    from services.ai_resume_analyzer import resolve_user_resume_path
+    from tasks import analyze_user_resume_task
+
+    current_user_id = int(get_jwt_identity())
+    data = request.get_json(silent=True) or {}
+    resume_path = data.get("resume_path")
+    analysis_version = str(data.get("analysis_version") or "v1").strip()[:32] or "v1"
+
+    try:
+        safe_rel, _abs_path = resolve_user_resume_path(
+            current_user_id,
+            resume_path,
+            app.config["UPLOAD_FOLDER"],
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except PermissionError:
+        return jsonify({"error": "Resume path does not belong to the authenticated user"}), 403
+    except FileNotFoundError:
+        return jsonify({"error": "Resume file not found"}), 404
+
+    try:
+        task = analyze_user_resume_task.delay(current_user_id, safe_rel, analysis_version)
+        return jsonify({
+            "message": "Resume analysis queued",
+            "status": "PENDING",
+            "task_id": task.id,
+            "resume_path": safe_rel,
+        }), 202
+    except Exception:
+        logger.exception("Failed to queue AI resume analysis")
+        return jsonify({"error": "Unable to queue resume analysis"}), 503
+
+
+@app.route("/api/ai/resume/status", methods=["GET"])
+@role_required(Role.USER)
+def ai_resume_analysis_status():
+    current_user_id = int(get_jwt_identity())
+    latest = (
+        UserResumeAnalysis.query.filter_by(user_id=current_user_id)
+        .order_by(UserResumeAnalysis.id.desc())
+        .first()
+    )
+    if not latest:
+        return jsonify({"status": "NONE", "analysis": None}), 200
+    return jsonify({"status": latest.status, "analysis": latest.to_dict()}), 200
+
+
+@app.route("/api/ai/recommended-jobs", methods=["GET"])
+@role_required(Role.USER)
+def ai_recommended_jobs():
+    current_user_id = int(get_jwt_identity())
+    page = max(1, request.args.get("page", 1, type=int))
+    per_page = min(50, max(1, request.args.get("per_page", 10, type=int)))
+    today = date.today()
+
+    latest_ra = (
+        UserResumeAnalysis.query.filter_by(user_id=current_user_id, status="COMPLETED")
+        .order_by(UserResumeAnalysis.id.desc())
+        .first()
+    )
+    if not latest_ra:
+        return jsonify({
+            "recommendations": [],
+            "pagination": {"page": page, "per_page": per_page, "total": 0, "pages": 0},
+        }), 200
+
+    query = (
+        db.session.query(JobMatch, Job)
+        .join(Job, JobMatch.job_id == Job.id)
+        .filter(
+            JobMatch.user_id == current_user_id,
+            JobMatch.resume_analysis_id == latest_ra.id,
+            Job.status == "PUBLISHED",
+            Job.application_deadline >= today,
+        )
+    )
+    total = query.count()
+    rows = (
+        query.order_by(JobMatch.score.desc(), JobMatch.id.desc())
+        .offset((page - 1) * per_page)
+        .limit(per_page)
+        .all()
+    )
+
+
+    page_job_ids = [job.id for match, job in rows]
+
+    applied_job_ids = set()
+
+    if page_job_ids:
+        applied_job_ids = {
+            job_id
+            for (job_id,) in (
+                db.session.query(JobApplication.job_id)
+                .filter(
+                    JobApplication.user_id == current_user_id,
+                    JobApplication.job_id.in_(page_job_ids),
+                )
+               .all()
+            )
+        }
+
+    recommendations = [
+        {
+            "job": job.to_dict(),
+            "match": match.to_dict(),
+            "already_applied": job.id in applied_job_ids,
+       }
+       for match, job in rows
+    ]
+
+    return jsonify({
+        "recommendations": recommendations,
+        "pagination": {
+            "page": page,
+            "per_page": per_page,
+            "total": total,
+            "pages": (total + per_page - 1) // per_page,
+        },
+    }), 200
+
+
+@app.route("/api/ai/jobs/<int:job_id>/match", methods=["GET"])
+@role_required(Role.USER)
+def ai_job_match_detail(job_id):
+    current_user_id = int(get_jwt_identity())
+    today = date.today()
+
+    job = db.session.get(Job, job_id)
+    if not job or job.status != "PUBLISHED" or job.application_deadline < today:
+        return jsonify({"error": "Published job not found"}), 404
+
+    match = (
+        JobMatch.query.filter_by(user_id=current_user_id, job_id=job_id)
+        .order_by(JobMatch.computed_at.desc(), JobMatch.id.desc())
+        .first()
+    )
+    if not match:
+        return jsonify({"error": "Match analysis not available for this job"}), 404
+
+    return jsonify({"job": job.to_dict(), "match": match.to_dict()}), 200
+
 
 @app.get("/api/notifications/stream", security=security)
 @jwt_required()

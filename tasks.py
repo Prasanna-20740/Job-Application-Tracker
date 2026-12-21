@@ -217,3 +217,166 @@ def send_test_email(recipient):
         "status": "SUCCESS",
         "recipient": recipient
     }
+
+
+# --------------------------------------------------
+# AI Resume Analysis, Job Analysis & Matching Tasks
+# --------------------------------------------------
+
+@celery.task(bind=True, name="tasks.analyze_user_resume", max_retries=2, default_retry_delay=10)
+def analyze_user_resume_task(self, user_id, resume_path, analysis_version=None):
+    from sqlalchemy.exc import OperationalError
+    from app import UserResumeAnalysis
+    from services.ai_resume_analyzer import (
+        DEFAULT_ANALYSIS_VERSION,
+        analyze_and_store_resume,
+        compute_resume_hash,
+        resolve_user_resume_path,
+    )
+
+    version = analysis_version or DEFAULT_ANALYSIS_VERSION
+    upload_folder = flask_app.config.get(
+        "UPLOAD_FOLDER",
+        os.path.join(flask_app.root_path, "uploads"),
+    )
+
+    try:
+        safe_rel, abs_path = resolve_user_resume_path(user_id, resume_path, upload_folder)
+        resume_hash = compute_resume_hash(abs_path)
+        extracted_text = extract_pdf_text(abs_path)
+        record = analyze_and_store_resume(
+            db=db,
+            UserResumeAnalysis=UserResumeAnalysis,
+            user_id=user_id,
+            resume_path=safe_rel,
+            resume_hash=resume_hash,
+            resume_text=extracted_text,
+            analysis_version=version,
+        )
+        if record.status == "COMPLETED":
+            try:
+                compute_user_matches_task.delay(user_id, record.id)
+            except Exception:
+                logger.warning("Failed to enqueue match computation for user_id=%s", user_id)
+        return {"status": record.status, "analysis_id": record.id}
+    except (ValueError, PermissionError, FileNotFoundError) as exc:
+        logger.warning("Resume analysis validation failed for user_id=%s: %s", user_id, type(exc).__name__)
+        return {"status": "FAILED", "error": str(exc)}
+    except (OperationalError, ConnectionError, TimeoutError) as exc:
+        db.session.rollback()
+        logger.warning(
+            "Transient failure in analyze_user_resume_task for user_id=%s (%s); retrying",
+            user_id,
+            type(exc).__name__,
+        )
+        raise self.retry(exc=exc)
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unexpected error in analyze_user_resume_task for user_id=%s", user_id)
+        return {"status": "FAILED", "error": "Resume analysis failed"}
+
+
+@celery.task(bind=True, name="tasks.analyze_job", max_retries=2, default_retry_delay=10)
+def analyze_job_task(self, job_id, analysis_version=None):
+    from sqlalchemy.exc import OperationalError
+    from app import Job, JobAnalysis
+    from services.ai_job_analyzer import DEFAULT_JOB_ANALYSIS_VERSION, analyze_and_store_job
+
+    version = analysis_version or DEFAULT_JOB_ANALYSIS_VERSION
+    try:
+        job = db.session.get(Job, job_id)
+        if job is None:
+            return {"status": "NOT_FOUND", "job_id": job_id}
+
+        record = analyze_and_store_job(db, JobAnalysis, job, analysis_version=version)
+        return {"status": record.status, "job_analysis_id": record.id}
+    except (OperationalError, ConnectionError, TimeoutError) as exc:
+        db.session.rollback()
+        logger.warning(
+            "Transient failure in analyze_job_task for job_id=%s (%s); retrying",
+            job_id,
+            type(exc).__name__,
+        )
+        raise self.retry(exc=exc)
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unexpected error in analyze_job_task for job_id=%s", job_id)
+        return {"status": "FAILED", "error": "Job analysis failed"}
+
+
+@celery.task(
+    bind=True,
+    name="tasks.compute_user_matches",
+    max_retries=2,
+    default_retry_delay=10
+)
+def compute_user_matches_task(self, user_id, resume_analysis_id):
+    from datetime import date
+    from sqlalchemy.exc import OperationalError
+    from app import (
+        User,
+        Job,
+        JobAnalysis,
+        JobMatch,
+        UserResumeAnalysis,
+    )
+    from services.ai_job_analyzer import DEFAULT_JOB_ANALYSIS_VERSION, analyze_and_store_job
+    from services.job_matching_service import compute_and_store_match
+
+    try:
+        user = db.session.get(User, user_id)
+        if user is None:
+            return {"status": "SKIPPED", "matches": 0}
+
+        preferred_location = user.preferred_location
+
+        ra = db.session.get(UserResumeAnalysis, resume_analysis_id)
+        if ra is None or ra.user_id != user_id or ra.status != "COMPLETED":
+            return {"status": "SKIPPED", "matches": 0}
+
+        today = date.today()
+        active_jobs = Job.query.filter(
+            Job.status == "PUBLISHED",
+            Job.application_deadline >= today,
+        ).all()
+
+        count = 0
+
+        for job in active_jobs:
+            ja = JobAnalysis.query.filter_by(
+                job_id=job.id,
+                analysis_version=DEFAULT_JOB_ANALYSIS_VERSION
+            ).first()
+
+            if ja is None or ja.status != "COMPLETED":
+                ja = analyze_and_store_job(
+                    db,
+                    JobAnalysis,
+                    job,
+                    analysis_version=DEFAULT_JOB_ANALYSIS_VERSION
+                )
+
+            compute_and_store_match(
+                db,
+                JobMatch,
+                user_id,
+                job,
+                ra,
+                ja,
+                preferred_location=preferred_location
+            )
+            count += 1
+
+        return {"status": "COMPLETED", "matches": count}
+    except (OperationalError, ConnectionError, TimeoutError) as exc:
+        db.session.rollback()
+        logger.warning(
+            "Transient failure in compute_user_matches_task for user_id=%s (%s); retrying",
+            user_id,
+            type(exc).__name__,
+        )
+        raise self.retry(exc=exc)
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unexpected error in compute_user_matches_task for user_id=%s", user_id)
+        return {"status": "FAILED", "error": "Match computation failed"}

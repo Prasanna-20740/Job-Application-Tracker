@@ -30,7 +30,6 @@ const inputClass =
 const labelClass = 'mb-1.5 block text-sm font-medium text-foreground';
 
 export default function ApplicationForm({ onSuccess, initialData }) {
-  const [company, setCompany] = useState('');
   const [submitError, setSubmitError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [selectedResume, setSelectedResume] = useState(null);
@@ -46,7 +45,7 @@ export default function ApplicationForm({ onSuccess, initialData }) {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
   } = useForm({
     resolver: zodResolver(applicationSchema),
     defaultValues: {
@@ -58,11 +57,9 @@ export default function ApplicationForm({ onSuccess, initialData }) {
     },
   });
 
-  const companyRegistration = register('company');
-
   // Pre-fill form when tracking a job from Job Search
   useEffect(() => {
-    if (!initialData) return;
+    if (!initialData || isDirty) return;
 
     const formValues = {
       company: initialData.company || '',
@@ -73,15 +70,7 @@ export default function ApplicationForm({ onSuccess, initialData }) {
     };
 
     reset(formValues);
-    const timer = setTimeout(() => {
-      setCompany(formValues.company);
-      setSelectedResume(null);
-      setFileError('');
-      setSubmitError('');
-      setSuccessMessage('');
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [initialData, reset]);
+  }, [initialData, isDirty, reset]);
 
   function handleResumeChange(event) {
     const file = event.target.files?.[0];
@@ -171,7 +160,6 @@ export default function ApplicationForm({ onSuccess, initialData }) {
         notes: '',
       });
 
-      setCompany('');
       removeSelectedResume();
 
       if (onSuccess) {
@@ -210,12 +198,7 @@ export default function ApplicationForm({ onSuccess, initialData }) {
             type="text"
             placeholder="Enter company name"
             className={inputClass}
-            {...companyRegistration}
-            value={company}
-            onChange={(event) => {
-              setCompany(event.target.value);
-              companyRegistration.onChange(event);
-            }}
+            {...register('company')}
           />
           {errors.company && (
             <p className="mt-1 text-sm text-destructive">

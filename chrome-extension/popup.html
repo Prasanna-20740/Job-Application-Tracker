@@ -1,0 +1,46 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobTrack</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="logo">JT</div>
+      <div>
+        <h1>JobTrack</h1>
+        <p>LinkedIn Job Saver</p>
+      </div>
+    </header>
+
+    <section class="job-card">
+      <div class="status">
+        <span class="dot"></span>
+        <span id="statusText">Checking current job...</span>
+      </div>
+
+      <label for="role">Job Title</label>
+      <input id="role" type="text" placeholder="Job title">
+
+      <label for="company">Company</label>
+      <input id="company" type="text" placeholder="Company name">
+
+      <p id="jobUrl" class="job-url"></p>
+      <p id="message" class="message"></p>
+    </section>
+
+    <button id="openApp" disabled>
+      Open in JobTrack
+    </button>
+
+    <footer>
+      Save LinkedIn jobs to your application tracker.
+    </footer>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

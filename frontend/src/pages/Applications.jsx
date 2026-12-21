@@ -75,6 +75,30 @@ export default function Applications() {
   // Manual page number input
   const [pageInput, setPageInput] = useState('1');
 
+  // Chrome Extension job details
+const [extensionInitialData] = useState(() => {
+  const params = new URLSearchParams(window.location.search);
+
+  const company = params.get('company')?.trim() || '';
+  const role = params.get('role')?.trim() || '';
+  const jobUrl = params.get('job_url')?.trim() || '';
+
+  if (!company && !role) return null;
+
+  // Remove query parameters after reading them
+  window.history.replaceState(
+    {},
+    '',
+    `${window.location.pathname}${window.location.hash}`,
+  );
+
+  return {
+    company,
+    role,
+    status: 'APPLIED',
+    notes: jobUrl ? `Job URL: ${jobUrl}` : '',
+  };
+});
   const loadApplications = useCallback(async () => {
     setLoading(true);
     setError('');
@@ -319,7 +343,10 @@ export default function Applications() {
           Add New Application
         </h2>
 
-        <ApplicationForm onSuccess={handleApplicationSuccess} />
+        <ApplicationForm
+           onSuccess={handleApplicationSuccess}
+           initialData={extensionInitialData}
+        />
       </section>
 
       <section className="space-y-4 rounded-xl border bg-card p-4 md:p-6">

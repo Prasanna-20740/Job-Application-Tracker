@@ -79,6 +79,42 @@ test.describe('Job Application Management', () => {
     ).toBeVisible();
   });
 
+  test('Create an application from LinkedIn job query parameters', async ({
+    page,
+  }) => {
+    const company = `E2E LinkedIn ${randomUUID().slice(0, 6)}`;
+    const role = 'Software Engineer (Full Stack)';
+    const jobUrl = 'https://www.linkedin.com/jobs/view/4489738775/';
+    const params = new URLSearchParams({
+      role,
+      company,
+      job_url: jobUrl,
+    });
+
+    await page.goto(`/applications?${params.toString()}`);
+
+    await expect(page.getByLabel('Company Name')).toHaveValue(company);
+    await expect(page.getByLabel('Job Role')).toHaveValue(role);
+    await expect(page.getByLabel('Application Status')).toHaveValue('APPLIED');
+    await expect(page.getByLabel('Notes')).toHaveValue(`Job URL: ${jobUrl}`);
+
+    const createRequest = page.waitForRequest(
+      (request) =>
+        request.method() === 'POST' &&
+        request.url().endsWith('/api/applications'),
+    );
+    await page.getByRole('button', { name: 'Add Application' }).click();
+
+    const request = await createRequest;
+    expect(request.postDataJSON()).toMatchObject({
+      company,
+      role,
+      status: 'APPLIED',
+      notes: `Job URL: ${jobUrl}`,
+    });
+    await expect(page.getByText(company, { exact: true })).toBeVisible();
+  });
+
   test('Update application status', async ({ page }) => {
     const dashboard = new DashboardPage(page);
     const company = `E2E Status ${randomUUID().slice(0, 6)}`;
