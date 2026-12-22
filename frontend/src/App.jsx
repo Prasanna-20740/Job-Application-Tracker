@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import Home from './pages/Home';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthProvider';
 import PrivateRoute from './components/PrivateRoute';
@@ -11,7 +12,6 @@ const HrLayout = lazy(() => import('./layouts/HrLayout'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const HRRegistrationStatus = lazy(() => import('./pages/HRRegistrationStatus'));
-const Home = lazy(() => import('./pages/Home'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));

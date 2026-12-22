@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import {
   ArrowRight,
   BarChart3,
@@ -103,7 +104,35 @@ export default function Home() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
-    <div id="top" className="min-h-screen bg-slate-50 text-slate-900">
+    <>
+      <Helmet>
+        <title>JobTrack | AI-Powered Job Application Tracker</title>
+
+        <meta
+          name="description"
+          content="Manage job applications, discover opportunities, organize resumes, and track interview progress with JobTrack."
+        />
+
+        <meta name="robots" content="index, follow" />
+
+        <meta property="og:type" content="website" />
+        <meta
+          property="og:title"
+          content="JobTrack | AI-Powered Job Application Tracker"
+        />
+        <meta
+          property="og:description"
+          content="Organize your job search, track applications, and manage your career journey with JobTrack."
+        />
+        <meta
+          property="og:image"
+          content="/JobTrack_Logo_Square.png"
+        />
+
+        <meta name="twitter:card" content="summary" />
+      </Helmet>
+
+      <div id="top" className="min-h-screen bg-slate-50 text-slate-900">
       {/* 1. Navbar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
@@ -129,6 +158,9 @@ export default function Home() {
             </a>
             <a href="#how-it-works" className="transition hover:text-[#13203B]">
               How It Works
+            </a>
+            <a href="#pricing" className="transition hover:text-[#13203B]">
+              Pricing
             </a>
             <a href="#about" className="transition hover:text-[#13203B]">
               About
@@ -166,6 +198,7 @@ export default function Home() {
               <a href="#top" onClick={() => setMobileMenuOpen(false)}>Home</a>
               <a href="#features" onClick={() => setMobileMenuOpen(false)}>Features</a>
               <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>How It Works</a>
+              <a href="#pricing" onClick={() => setMobileMenuOpen(false)}>Pricing</a>
               <a href="#about" onClick={() => setMobileMenuOpen(false)}>About</a>
               <div className="mt-2 flex gap-2 border-t border-slate-100 pt-3">
                 <Link
@@ -185,7 +218,7 @@ export default function Home() {
           </div>
         )}
       </header>
-
+       <main id="main-content">
       {/* 2. Hero Section */}
       <section className="bg-gradient-to-b from-[#13203B] via-[#17284a] to-[#1e325c] px-4 py-20 text-white sm:px-6 lg:py-28">
         <div className="mx-auto max-w-4xl text-center">
@@ -288,6 +321,75 @@ export default function Home() {
         </div>
       </section>
 
+
+      {/* 6. Pricing Section */}
+      <section id="pricing" className="bg-white px-4 py-16 sm:px-6">
+        <div className="mx-auto max-w-5xl">
+          <div className="text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-[#13203B] sm:text-3xl">
+              Simple and Transparent Pricing
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 sm:text-base">
+              Start organizing your job search with JobTrack.
+            </p>
+            <span className="mt-3 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
+              Demo pricing — payment integration not enabled
+            </span>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-7">
+              <h3 className="text-xl font-bold text-[#13203B]">Free</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                Get started with your job search.
+              </p>
+              <p className="mt-5 text-3xl font-extrabold text-[#13203B]">
+                ₹0 <span className="text-sm font-medium text-slate-500">/ month</span>
+              </p>
+              <ul className="mt-6 space-y-3 text-sm text-slate-700">
+                <li>✓ Job application tracking</li>
+                <li>✓ Job search and recommendations</li>
+                <li>✓ Resume management</li>
+                <li>✓ Application analytics</li>
+              </ul>
+              <Link
+                to="/register"
+                className="mt-8 inline-flex w-full justify-center rounded-xl bg-[#13203B] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1e325c]"
+              >
+                Get Started Free
+              </Link>
+            </div>
+
+            <div className="rounded-2xl border-2 border-indigo-500 bg-white p-7 shadow-sm">
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-600">
+                Future Plan
+              </span>
+              <h3 className="mt-2 text-xl font-bold text-[#13203B]">Pro</h3>
+              <p className="mt-2 text-sm text-slate-600">
+                An advanced plan concept for future development.
+              </p>
+              <p className="mt-5 text-3xl font-extrabold text-[#13203B]">
+                Coming Soon
+              </p>
+              <ul className="mt-6 space-y-3 text-sm text-slate-700">
+                <li>✓ Advanced job search insights</li>
+                <li>✓ Enhanced analytics concept</li>
+                <li>✓ Additional career tools</li>
+                <li>✓ Future premium features</li>
+              </ul>
+              <button
+                type="button"
+                disabled
+                className="mt-8 w-full cursor-not-allowed rounded-xl bg-slate-100 px-5 py-3 text-sm font-semibold text-slate-500"
+              >
+                Coming Soon
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
       {/* 6. Role-Based Access */}
       <section className="bg-white px-4 py-16 sm:px-6">
         <div className="mx-auto max-w-6xl">
@@ -344,6 +446,7 @@ export default function Home() {
           </Link>
         </div>
       </section>
+      </main>
 
       {/* 8. Footer */}
       <footer className="border-t border-slate-200 bg-white px-4 py-10 sm:px-6">
@@ -378,5 +481,6 @@ export default function Home() {
         </div>
       </footer>
     </div>
+     </>
   );
 }
