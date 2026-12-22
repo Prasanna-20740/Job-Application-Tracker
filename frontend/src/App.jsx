@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthProvider';
 import PrivateRoute from './components/PrivateRoute';
 import ErrorBoundary from './components/errors/ErrorBoundary';
 import { Toaster } from './components/ui/sonner';
+import PWAControls from './components/pwa/PWAControls';
 
 const Layout = lazy(() => import('./layouts/Layout'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout'));
@@ -55,7 +56,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <Toaster position="top-right" richColors closeButton />
-
+        <PWAControls />
         <ErrorBoundary>
           <Routes>
             {/* Public Routes */}

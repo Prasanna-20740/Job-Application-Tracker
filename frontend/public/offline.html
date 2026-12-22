@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>You're Offline | JobTrack</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: Arial, sans-serif;
+        text-align: center;
+      }
+
+      main {
+        max-width: 440px;
+      }
+
+      .icon {
+        font-size: 56px;
+        margin-bottom: 16px;
+      }
+
+      h1 {
+        margin-bottom: 12px;
+      }
+
+      p {
+        color: #475569;
+        line-height: 1.6;
+      }
+
+      button {
+        margin-top: 18px;
+        padding: 12px 22px;
+        border: 0;
+        border-radius: 8px;
+        background: #0f172a;
+        color: white;
+        font-size: 15px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+
+  <body>
+    <main>
+      <div class="icon">📡</div>
+      <h1>You're currently offline</h1>
+      <p>
+        JobTrack cannot connect to the server right now.
+        Previously loaded application data may still be available
+        when you return to the application.
+      </p>
+      <button onclick="window.location.reload()">
+        Try Again
+      </button>
+    </main>
+  </body>
+</html>
