@@ -149,6 +149,16 @@ def get_rate_limit_key():
 # Day 15 - Flask-Limiter Configuration
 # --------------------------------------------------
 
+# --------------------------------------------------
+# Day 44 - Redis Configuration
+# --------------------------------------------------
+
+REDIS_KEY_PREFIX = os.getenv("REDIS_KEY_PREFIX", "")
+
+# --------------------------------------------------
+# Flask-Limiter Configuration
+# --------------------------------------------------
+
 limiter = Limiter(
     key_func=get_rate_limit_key,
     app=app,
@@ -157,21 +167,31 @@ limiter = Limiter(
         "RATELIMIT_STORAGE_URI",
         "redis://localhost:6379/1"
     ),
+    storage_options={
+        "key_prefix": f"{REDIS_KEY_PREFIX}ratelimit:"
+    },
     strategy="fixed-window",
     headers_enabled=True,
     in_memory_fallback_enabled=True,
     swallow_errors=True
 )
 
+# --------------------------------------------------
 # Redis Cache Configuration
+# --------------------------------------------------
+
 app.config["CACHE_TYPE"] = "RedisCache"
 app.config["CACHE_REDIS_URL"] = os.getenv(
     "REDIS_URL",
     "redis://localhost:6379/0"
 )
 app.config["CACHE_DEFAULT_TIMEOUT"] = 1800
+app.config["CACHE_KEY_PREFIX"] = (
+    f"{REDIS_KEY_PREFIX}cache:"
+)
 
 cache = Cache(app)
+
 
 # Shared Redis client for real-time notifications (SSE)
 notification_redis = Redis.from_url(
@@ -185,7 +205,7 @@ notification_redis = Redis.from_url(
 # API Usage Metrics
 # --------------------------------------------------
 
-API_CALLS_COUNTER_KEY = "metrics:api_calls:total"
+API_CALLS_COUNTER_KEY = f"{REDIS_KEY_PREFIX}metrics:api_calls:total"
 
 
 @app.before_request
@@ -4388,7 +4408,7 @@ def update_application(path: ApplicationPath, body: ApplicationUpdate):
 
            # Publish notification to connected clients through Redis
            notification_redis.publish(
-              f"notifications:{current_user_id}",
+              f"{REDIS_KEY_PREFIX}notifications:{current_user_id}",
               json.dumps(notification.to_dict())
           )
 
@@ -5196,7 +5216,7 @@ def notification_stream():
     current_user_id = int(get_jwt_identity())
 
     pubsub = notification_redis.pubsub()
-    channel = f"notifications:{current_user_id}"
+    channel = f"{REDIS_KEY_PREFIX}notifications:{current_user_id}"
 
     def generate():
         try:

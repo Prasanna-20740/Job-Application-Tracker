@@ -1,9 +1,17 @@
+
 import os
 
 from celery import Celery
 from celery.schedules import crontab
 
 from app import app as flask_app
+
+
+# --------------------------------------------------
+# Day 44 - Redis Configuration
+# --------------------------------------------------
+
+REDIS_KEY_PREFIX = os.getenv("REDIS_KEY_PREFIX", "")
 
 
 # --------------------------------------------------
@@ -43,6 +51,29 @@ celery.conf.update(
 
 
 # --------------------------------------------------
+# Day 44 - Upstash Redis Key Prefixes
+# --------------------------------------------------
+
+# Apply separate prefixes only in production.
+# Local Redis DB 2 and DB 3 remain unchanged.
+
+if REDIS_KEY_PREFIX:
+    celery.conf.update(
+        broker_transport_options={
+            "global_keyprefix": (
+                f"{REDIS_KEY_PREFIX}celery-broker:"
+            )
+        },
+
+        result_backend_transport_options={
+            "global_keyprefix": (
+                f"{REDIS_KEY_PREFIX}celery-results:"
+            )
+        }
+    )
+
+
+# --------------------------------------------------
 # Flask Application Context
 # --------------------------------------------------
 
@@ -58,6 +89,7 @@ class FlaskContextTask(celery.Task):
 
 celery.Task = FlaskContextTask
 
+
 # --------------------------------------------------
 # Celery Task Discovery
 # --------------------------------------------------
@@ -65,6 +97,7 @@ celery.Task = FlaskContextTask
 celery.conf.imports = (
     "tasks",
 )
+
 
 # --------------------------------------------------
 # Celery Beat - Periodic Tasks
