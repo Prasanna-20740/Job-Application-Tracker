@@ -75,30 +75,35 @@ export default function Applications() {
   // Manual page number input
   const [pageInput, setPageInput] = useState('1');
 
-  // Chrome Extension job details
-const [extensionInitialData] = useState(() => {
-  const params = new URLSearchParams(window.location.search);
+    // Chrome Extension job details
+  const [extensionInitialData] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
 
-  const company = params.get('company')?.trim() || '';
-  const role = params.get('role')?.trim() || '';
-  const jobUrl = params.get('job_url')?.trim() || '';
+    const company = params.get('company')?.trim() || '';
+    const role = params.get('role')?.trim() || '';
+    const jobUrl = params.get('job_url')?.trim() || '';
 
-  if (!company && !role) return null;
+    if (!company && !role) return null;
 
-  // Remove query parameters after reading them
-  window.history.replaceState(
-    {},
-    '',
-    `${window.location.pathname}${window.location.hash}`,
-  );
+    return {
+      company,
+      role,
+      status: 'APPLIED',
+      notes: jobUrl ? `Job URL: ${jobUrl}` : '',
+    };
+  });
 
-  return {
-    company,
-    role,
-    status: 'APPLIED',
-    notes: jobUrl ? `Job URL: ${jobUrl}` : '',
-  };
-});
+  // Remove query parameters after reading the extension data
+  useEffect(() => {
+    if (!extensionInitialData) return;
+
+    window.history.replaceState(
+      {},
+      '',
+      `${window.location.pathname}${window.location.hash}`,
+    );
+  }, [extensionInitialData]);
+
   const loadApplications = useCallback(async () => {
     setLoading(true);
     setError('');

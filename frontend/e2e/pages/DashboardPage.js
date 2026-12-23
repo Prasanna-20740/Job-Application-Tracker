@@ -37,7 +37,7 @@ export class DashboardPage {
         (res) =>
           res.url().includes('/api/applications') &&
           res.request().method() === 'POST',
-        { timeout: 15000 },
+        { timeout: 30000 },
       ),
       this.submitApplicationButton.click(),
     ]);

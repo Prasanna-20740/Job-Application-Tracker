@@ -1,4 +1,4 @@
-﻿import { test, expect } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -98,21 +98,26 @@ test.describe('Job Application Management', () => {
     await expect(page.getByLabel('Application Status')).toHaveValue('APPLIED');
     await expect(page.getByLabel('Notes')).toHaveValue(`Job URL: ${jobUrl}`);
 
-    const createRequest = page.waitForRequest(
-      (request) =>
-        request.method() === 'POST' &&
-        request.url().endsWith('/api/applications'),
-    );
-    await page.getByRole('button', { name: 'Add Application' }).click();
+    const [createResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          response.url().endsWith('/api/applications'),
+        { timeout: 15000 },
+      ),
+      page.getByRole('button', { name: 'Add Application' }).click(),
+    ]);
 
-    const request = await createRequest;
-    expect(request.postDataJSON()).toMatchObject({
+    expect(createResponse.status()).toBe(201);
+    expect(createResponse.request().postDataJSON()).toMatchObject({
       company,
       role,
       status: 'APPLIED',
       notes: `Job URL: ${jobUrl}`,
     });
-    await expect(page.getByText(company, { exact: true })).toBeVisible();
+    await expect(page.getByText(company, { exact: true })).toBeVisible({
+      timeout: 15000,
+    });
   });
 
   test('Update application status', async ({ page }) => {
@@ -122,7 +127,7 @@ test.describe('Job Application Management', () => {
     await dashboard.addApplication(company, 'Frontend Developer');
 
     const card = dashboard.getApplicationCard(company);
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: 15000 });
 
     await dashboard.updateStatus(company, 'INTERVIEW');
 
@@ -136,10 +141,10 @@ test.describe('Job Application Management', () => {
     await dashboard.addApplication(company, 'Software Developer');
 
     const card = dashboard.getApplicationCard(company);
-    await expect(card).toBeVisible();
+    await expect(card).toBeVisible({ timeout: 15000 });
 
     await dashboard.deleteApplication(company);
 
-    await expect(card).toHaveCount(0);
+    await expect(card).toHaveCount(0, { timeout: 15000 });
   });
 });

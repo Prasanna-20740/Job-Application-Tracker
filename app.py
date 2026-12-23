@@ -3929,7 +3929,14 @@ def create_application(body: ApplicationCreate):
 
          )
         # Invalidate analytics cache after creating application
-        cache.delete(f"analytics:user:{current_user_id}")
+        try:
+            cache.delete(f"analytics:user:{current_user_id}")
+        except Exception:
+            logger.warning(
+                   "Failed to invalidate analytics cache for user %s",
+                    current_user_id,
+                    exc_info=True,
+            )
 
         return jsonify({
             "message": "Application created successfully",
