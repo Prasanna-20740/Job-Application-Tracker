@@ -1,0 +1,72 @@
+
+name: Promote Production User to Admin
+
+on:
+  workflow_dispatch:
+    inputs:
+      admin_email:
+        description: "Registered production user's email"
+        required: true
+        type: string
+      confirm:
+        description: "Type PROMOTE_ADMIN to confirm"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install production dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-prod.txt
+
+      - name: Promote registered user
+        env:
+          DATABASE_URL: ${{ secrets.RENDER_DATABASE_URL }}
+          FLASK_ENV: production
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          ADMIN_EMAIL: ${{ inputs.admin_email }}
+          CONFIRM_PROMOTION: ${{ inputs.confirm }}
+        run: |
+          python - <<'PY'
+          import os
+          from app import app, db, User, Role
+
+          email = os.environ["ADMIN_EMAIL"].strip().lower()
+
+          if os.environ["CONFIRM_PROMOTION"] != "PROMOTE_ADMIN":
+              raise SystemExit("Confirmation failed.")
+
+          if not email or len(email) > 150:
+              raise SystemExit("Invalid email.")
+
+          with app.app_context():
+              user = User.query.filter(
+                  db.func.lower(User.email) == email
+              ).with_for_update().first()
+
+              if user is None:
+                  raise SystemExit("Production user not found.")
+
+              if user.role == Role.ADMIN:
+                  print("User is already ADMIN.")
+              else:
+                  user.role = Role.ADMIN
+                  db.session.commit()
+                  print("User successfully promoted to ADMIN.")
+          PY
