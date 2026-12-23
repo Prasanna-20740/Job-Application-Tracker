@@ -1,6 +1,9 @@
-
 {
   "rewrites": [
+    {
+      "source": "/api/applications(.*)",
+      "destination": "https://jobtrack-api-a335.onrender.com/applications$1"
+    },
     {
       "source": "/api/(.*)",
       "destination": "https://jobtrack-api-a335.onrender.com/api/$1"
