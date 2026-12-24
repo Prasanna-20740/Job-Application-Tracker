@@ -4199,6 +4199,7 @@ def application_analytics():
             for week, count in weekly_rows
         ]
 
+
         # 4. Build analytics response
         analytics_data = {
             "total_applications": total_applications,
@@ -4210,7 +4211,14 @@ def application_analytics():
             "status_distribution": status_distribution
         }
 
-        cache.set(cache_key, analytics_data, timeout=300)
+        try:
+            cache.set(cache_key, analytics_data, timeout=300)
+        except Exception:
+            logger.warning(
+                "Analytics cache write failed for user %s; returning uncached data",
+                current_user_id,
+                exc_info=True
+            )
 
         return jsonify(analytics_data), 200
 
@@ -4221,6 +4229,8 @@ def application_analytics():
             "error": "Internal server error",
             "status_code": 500
         }), 500
+
+
 
 # --------------------------------------------------
 # CSV Export API
