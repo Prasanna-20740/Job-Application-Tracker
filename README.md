@@ -755,3 +755,5 @@ https://github.com/Prasanna-20740/Job-Application-Tracker
 **Built with Python, Flask, React, PostgreSQL, Redis, Celery, and Docker.**
 
 *Developed incrementally through 41 days of hands-on full-stack software engineering.*
+
+<!-- Render auto-deploy verification -->
