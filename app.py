@@ -4969,7 +4969,15 @@ def search_external_jobs(query: JobSearchQuery):
         ]
 
         # Store results in Redis for 30 minutes
-        cache.set(cache_key, validated_jobs, timeout=1800)
+        # If cache write fails, still return the job results.
+
+        try:
+            cache.set(cache_key, validated_jobs, timeout=1800)
+        except Exception:
+            logger.warning(
+                "Job search cache write failed; returning uncached results",
+                exc_info=True
+            )
 
         return jsonify({
             "source": "adzuna_api",
