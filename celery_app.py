@@ -1,5 +1,6 @@
 
 import os
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from celery import Celery
 from celery.schedules import crontab
@@ -13,24 +14,46 @@ from app import app as flask_app
 
 REDIS_KEY_PREFIX = os.getenv("REDIS_KEY_PREFIX", "")
 
-
 # --------------------------------------------------
 # Celery Configuration
 # --------------------------------------------------
 
-celery = Celery(
-    "job_application_tracker",
-    broker=os.getenv(
-        "CELERY_BROKER_URL",
-        "redis://localhost:6379/2"
-    ),
-    backend=os.getenv(
-        "CELERY_RESULT_BACKEND",
-        "redis://localhost:6379/3"
-    )
+broker_url = os.getenv(
+    "CELERY_BROKER_URL",
+    "redis://localhost:6379/2"
+)
+
+result_backend_url = os.getenv(
+    "CELERY_RESULT_BACKEND",
+    "redis://localhost:6379/3"
 )
 
 
+def configure_redis_ssl(redis_url):
+    if not redis_url.lower().startswith("rediss://"):
+        return redis_url
+
+    parsed = urlsplit(redis_url)
+    query_params = dict(
+        parse_qsl(parsed.query, keep_blank_values=True)
+    )
+
+    query_params["ssl_cert_reqs"] = "CERT_REQUIRED"
+
+    return urlunsplit(
+        parsed._replace(query=urlencode(query_params))
+    )
+
+
+broker_url = configure_redis_ssl(broker_url)
+result_backend_url = configure_redis_ssl(result_backend_url)
+
+
+celery = Celery(
+    "job_application_tracker",
+    broker=broker_url,
+    backend=result_backend_url
+)
 # --------------------------------------------------
 # Celery Settings
 # --------------------------------------------------
