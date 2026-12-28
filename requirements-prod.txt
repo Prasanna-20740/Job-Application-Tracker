@@ -45,3 +45,5 @@ Flask-Mail==0.10.0
 flower==2.2.0
 gunicorn==27.0.1
 cryptography==51.0.1
+
+sentry-sdk[flask]==3.1.0
