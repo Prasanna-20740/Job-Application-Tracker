@@ -1,5 +1,5 @@
-
-import { Component } from 'react';
+﻿import { Component } from 'react';
+import * as Sentry from '@sentry/react';
 import ServerError from '../../pages/errors/ServerError';
 
 class ErrorBoundary extends Component {
@@ -22,6 +22,12 @@ class ErrorBoundary extends Component {
   componentDidCatch(error, errorInfo) {
     console.error('React Error Boundary caught an error:', error);
     console.error('Component stack:', errorInfo.componentStack);
+
+    Sentry.captureException(error, {
+      extra: {
+        componentStack: errorInfo.componentStack,
+      },
+    });
   }
 
   handleRetry = () => {
@@ -33,9 +39,7 @@ class ErrorBoundary extends Component {
 
   render() {
     if (this.state.hasError) {
-      return (
-        <ServerError onRetry={this.handleRetry} />
-      );
+      return <ServerError onRetry={this.handleRetry} />;
     }
 
     return this.props.children;

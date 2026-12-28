@@ -11,7 +11,8 @@ import csv
 import io
 import json
 import time
-
+import sentry_sdk
+from sentry_sdk.integrations.flask import FlaskIntegration
 from dotenv import load_dotenv
 from flask_caching import Cache
 from flask_limiter import Limiter
@@ -28,6 +29,13 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from urllib.parse import urlparse
 
 load_dotenv()
+if os.getenv("SENTRY_DSN"):
+    sentry_sdk.init(
+        dsn=os.getenv("SENTRY_DSN"),
+        integrations=[FlaskIntegration()],
+        default_integrations=False,
+        traces_sample_rate=0.0,
+    )
 
 from flask_jwt_extended import (
     JWTManager,

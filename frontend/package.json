@@ -16,6 +16,7 @@
     "@base-ui/react": "^1.9.0",
     "@fontsource-variable/geist": "^5.3.1",
     "@hookform/resolvers": "^7.0.10",
+    "@sentry/react": "^11.29.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-table": "^8.21.3",
     "axios": "^1.21.1",

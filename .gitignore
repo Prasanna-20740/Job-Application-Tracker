@@ -50,3 +50,7 @@ Dockerfile.day33-backup
 # Playwright generated files
 frontend/playwright-report/
 frontend/test-results/
+
+# Frontend environment secrets
+frontend/.env.local
+frontend/.env.*.local

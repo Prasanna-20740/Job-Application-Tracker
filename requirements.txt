@@ -101,3 +101,4 @@ gunicorn==27.0.1
 testcontainers==4.15.0
 locust==2.47.0
 cryptography==51.0.1
+sentry-sdk[flask]==3.1.0
