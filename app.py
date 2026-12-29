@@ -320,10 +320,18 @@ def health_check():
 # JWT Configuration
 # --------------------------------------------------
 
-app.config["JWT_SECRET_KEY"] = os.environ.get(
-    "JWT_SECRET_KEY",
-    "local-development-secret-change-before-production"
-)
+DEFAULT_DEV_JWT_SECRET = "local-development-secret-change-before-production"
+APP_ENV = (os.getenv("APP_ENV") or os.getenv("ENVIRONMENT") or os.getenv("FLASK_ENV") or "development").strip().lower()
+IS_PRODUCTION = APP_ENV == "production"
+FORCE_HTTPS = _env_bool("FORCE_HTTPS", default=IS_PRODUCTION)
+
+def _resolve_jwt_secret():
+    secret = (os.environ.get("JWT_SECRET_KEY") or "").strip()
+    if IS_PRODUCTION and (not secret or secret == DEFAULT_DEV_JWT_SECRET):
+        raise RuntimeError("JWT_SECRET_KEY must be set to a strong non-default secret in production.")
+    return secret or DEFAULT_DEV_JWT_SECRET
+
+app.config["JWT_SECRET_KEY"] = _resolve_jwt_secret()
 
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(minutes=15)
 app.config["JWT_REFRESH_TOKEN_EXPIRES"] = timedelta(days=7)
@@ -337,7 +345,7 @@ jwt = JWTManager(app)
 
 Talisman(
     app,
-    force_https=False,
+    force_https=FORCE_HTTPS,
     frame_options="DENY",
     referrer_policy="strict-origin-when-cross-origin",
     content_security_policy={
@@ -3017,6 +3025,7 @@ def update_user_profile():
 
 
 @app.route("/api/settings/password", methods=["POST"])
+@limiter.limit("5 per minute")
 @jwt_required()
 def change_user_password():
     try:
@@ -3056,6 +3065,9 @@ def change_user_password():
             }), 400
 
         user.password_hash = generate_password_hash(new_password)
+        current_jti = get_jwt().get("jti")
+        if current_jti and not TokenBlocklist.query.filter_by(jti=current_jti).first():
+            db.session.add(TokenBlocklist(jti=current_jti))
         db.session.commit()
 
         return jsonify({

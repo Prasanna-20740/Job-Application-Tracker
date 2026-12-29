@@ -300,6 +300,10 @@ def test_successful_webhook_delivery(
     mock_post = Mock(return_value=mock_response)
 
     monkeypatch.setattr(
+        "services.webhook_service.validate_outbound_webhook_url",
+        lambda url, resolve_dns=True: url
+    )
+    monkeypatch.setattr(
         "services.webhook_service.requests.post",
         mock_post
     )
@@ -369,6 +373,10 @@ def test_successful_slack_webhook_delivery(
 
     mock_post = Mock(return_value=mock_response)
 
+    monkeypatch.setattr(
+        "services.webhook_service.validate_outbound_webhook_url",
+        lambda url, resolve_dns=True: url
+    )
     monkeypatch.setattr(
         "services.webhook_service.requests.post",
         mock_post
@@ -444,6 +452,10 @@ def test_failed_webhook_delivery_schedules_retry(
     )
 
     monkeypatch.setattr(
+        "services.webhook_service.validate_outbound_webhook_url",
+        lambda url, resolve_dns=True: url
+    )
+    monkeypatch.setattr(
         "services.webhook_service.requests.post",
         mock_post
     )
@@ -512,6 +524,10 @@ def test_failed_slack_delivery_does_not_expose_webhook_url(
     )
 
     monkeypatch.setattr(
+        "services.webhook_service.validate_outbound_webhook_url",
+        lambda url, resolve_dns=True: url
+    )
+    monkeypatch.setattr(
         "services.webhook_service.requests.post",
         mock_post
     )
@@ -563,6 +579,10 @@ def test_webhook_marked_failed_after_max_retries(
         side_effect=Exception("Connection failed")
     )
 
+    monkeypatch.setattr(
+        "services.webhook_service.validate_outbound_webhook_url",
+        lambda url, resolve_dns=True: url
+    )
     monkeypatch.setattr(
         "services.webhook_service.requests.post",
         mock_post

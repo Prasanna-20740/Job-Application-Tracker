@@ -1,10 +1,12 @@
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import os
-
+import socket
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 
 import requests
 
@@ -13,6 +15,68 @@ logger = logging.getLogger(__name__)
 
 MAX_WEBHOOK_RETRIES = 3
 WEBHOOK_TIMEOUT = 5
+BLOCKED_METADATA_HOSTS = {
+    "metadata.google.internal",
+    "metadata.azure.com",
+    "metadata",
+}
+
+
+def _is_forbidden_ip(ip_obj):
+    """Return True if an IPv4/IPv6 address must be blocked for outbound webhooks."""
+    return (
+        ip_obj.is_private
+        or ip_obj.is_loopback
+        or ip_obj.is_link_local
+        or ip_obj.is_unspecified
+        or ip_obj.is_multicast
+        or ip_obj.is_reserved
+    )
+
+
+def validate_outbound_webhook_url(url, resolve_dns=True):
+    """Validate an outbound webhook URL against SSRF targets (IPv4 & IPv6)."""
+    if not isinstance(url, str) or not url.strip():
+        raise ValueError("Webhook URL must be a non-empty string")
+
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("Webhook URL must use http or https scheme")
+
+    hostname = (parsed.hostname or "").strip().lower().rstrip(".")
+    if not hostname:
+        raise ValueError("Webhook URL must include a valid hostname")
+
+    if hostname in BLOCKED_METADATA_HOSTS or hostname == "localhost":
+        raise ValueError("Webhook URL destination is not allowed")
+
+    try:
+        ip_literal = ipaddress.ip_address(hostname)
+    except ValueError:
+        ip_literal = None
+
+    if ip_literal is not None:
+        if _is_forbidden_ip(ip_literal):
+            raise ValueError("Webhook URL IP address is not allowed")
+        return url.strip()
+
+    if resolve_dns:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        try:
+            addr_info = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+        except socket.gaierror as exc:
+            raise ValueError("Webhook URL hostname could not be resolved") from exc
+
+        resolved_ips = {entry[4][0] for entry in addr_info if entry and entry[4]}
+        if not resolved_ips:
+            raise ValueError("Webhook URL hostname did not resolve to any address")
+
+        for raw_ip in resolved_ips:
+            ip_obj = ipaddress.ip_address(raw_ip)
+            if _is_forbidden_ip(ip_obj):
+                raise ValueError("Webhook URL resolves to a disallowed IP address")
+
+    return url.strip()
 
 
 def generate_webhook_signature(payload, secret):
@@ -197,6 +261,8 @@ def deliver_pending_webhooks():
                 )
 
                 headers["X-Webhook-Signature"] = signature
+
+            validate_outbound_webhook_url(target_url)
 
             response = requests.post(
                 target_url,
