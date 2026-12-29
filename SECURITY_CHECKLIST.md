@@ -1,11 +1,11 @@
-﻿# OWASP Top 10 Security Checklist
+# OWASP Top 10 Security Checklist
 
 Assessment scope: Local JobTrack AI application
 Reference: OWASP Top 10 (2021)
 
 | ID | Security Category | Status | Evidence / Notes |
 |---|---|---|---|
-| A01 | Broken Access Control | PARTIAL | Reviewed user application ownership checks, HR job ownership checks, and ADMIN-only routes. Full endpoint authorization coverage remains pending. |
+| A01 | Broken Access Control | PARTIAL | Reviewed user application ownership checks, HR job ownership checks, ADMIN-only routes, and public HR registration/status endpoints. HR registration is limited to 5 requests/minute and registration-status checks to 30 requests/minute. HR verification tests: 2 passed; full backend tests: 197 passed. Full endpoint authorization coverage and HTTP 429 enforcement testing remain pending. |
 | A02 | Cryptographic Failures | PARTIAL | Werkzeug password hashing verified; JWT access expiry 15 minutes and refresh expiry 7 days. Development fallback JWT secret exists and HTTPS enforcement is disabled for local testing. Production secret and TLS configuration require verification. |
 | A03 | Injection | PARTIAL | Reviewed application status-filter SQL injection alert; classified as false positive after code review and authenticated regression tests (10 passed). Full injection review pending. |
 | A04 | Insecure Design | PARTIAL | Authentication, role-based access, ownership checks, and rate limits reviewed. Full threat modelling and business-logic abuse testing remain pending. |

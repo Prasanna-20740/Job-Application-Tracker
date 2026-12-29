@@ -2058,6 +2058,7 @@ def _hash_reference_token(raw_token):
 
 
 @app.route("/api/auth/register-hr", methods=["POST"])
+@limiter.limit("5 per minute")
 def register_hr():
     data = request.get_json(silent=True) or {}
 
@@ -2133,6 +2134,7 @@ def register_hr():
 
 
 @app.route("/api/auth/registration-status", methods=["GET"])
+@limiter.limit("30 per minute")
 def check_hr_registration_status():
     raw_token = (request.args.get("token") or "").strip()
     if not raw_token:
