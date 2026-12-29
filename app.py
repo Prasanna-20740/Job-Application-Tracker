@@ -113,8 +113,18 @@ logger = logging.getLogger(__name__)
 # Flask Configuration
 # --------------------------------------------------
 
+def _env_bool(name, default=False):
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
+ENABLE_SWAGGER_UI = _env_bool("ENABLE_SWAGGER_UI", default=False)
+
 app = OpenAPI(
     __name__,
+    doc_ui=ENABLE_SWAGGER_UI,
     info=Info(
         title="Job Application Tracker API",
         version="1.0.0",

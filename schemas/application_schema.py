@@ -10,6 +10,8 @@ from marshmallow import (
     pre_load
 )
 
+from services.security_service import sanitize_notes
+
 
 class ApplicationSchema(Schema):
 
@@ -51,14 +53,14 @@ class ApplicationSchema(Schema):
                 "Applied date cannot be in the future."
             )
 
-        @pre_load
-        def sanitize_notes_input(self, data, **kwargs):
-            if isinstance(data, dict):
-                data = dict(data)
+    @pre_load
+    def sanitize_notes_input(self, data, **kwargs):
+        if isinstance(data, dict):
+            data = dict(data)
 
-                notes = data.get("notes")
+            notes = data.get("notes")
 
-                if isinstance(notes, str):
-                    data["notes"] = sanitize_notes(notes)
+            if isinstance(notes, str):
+                data["notes"] = sanitize_notes(notes)
 
-            return data
+        return data

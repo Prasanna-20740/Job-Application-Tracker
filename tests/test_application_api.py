@@ -253,3 +253,73 @@ def test_delete_application_not_found(client):
     response = client.delete("/applications/9999")
 
     assert response.status_code == 404
+
+
+@pytest.mark.parametrize(
+    "malicious_status",
+    [
+        "APPLIED' OR '1'='1",
+        "APPLIED; DROP TABLE job_application; --",
+        "APPLIED UNION SELECT * FROM users --",
+    ],
+)
+def test_create_application_rejects_sqli_status(client, malicious_status):
+    response = client.post(
+        "/applications",
+        json={
+            "company": "Acme Corp",
+            "role": "Security Engineer",
+            "status": malicious_status,
+        },
+    )
+
+    assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "malicious_notes",
+    [
+        "test' OR '1'='1",
+        "note; DROP TABLE job_application; --",
+        "note' UNION SELECT password_hash FROM users --",
+    ],
+)
+def test_create_application_handles_sqli_notes_safely(client, malicious_notes):
+    response = client.post(
+        "/applications",
+        json={
+            "company": "Acme Notes Corp",
+            "role": "Backend Engineer",
+            "status": "APPLIED",
+            "notes": malicious_notes,
+        },
+    )
+
+    assert response.status_code == 201
+    list_response = client.get("/applications")
+    assert list_response.status_code == 200
+    assert list_response.json["pagination"]["total"] == 1
+
+
+def test_swagger_ui_disabled_by_default(client):
+    swagger_response = client.get("/openapi/swagger")
+    assert swagger_response.status_code == 404
+
+    bundle_response = client.get("/openapi/swagger/js/swagger-ui-bundle.js")
+    assert bundle_response.status_code == 404
+
+
+def test_env_bool_parser():
+    from app import _env_bool
+
+    assert _env_bool("DEFINITELY_UNSET_FLAG_XYZ", default=False) is False
+    assert _env_bool("DEFINITELY_UNSET_FLAG_XYZ", default=True) is True
+
+
+def test_csp_header_present_on_api_response(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    csp = response.headers.get("Content-Security-Policy", "")
+    assert "default-src 'self'" in csp
+    assert "object-src 'none'" in csp
+    assert "frame-ancestors 'none'" in csp
