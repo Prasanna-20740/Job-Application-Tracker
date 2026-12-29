@@ -26,12 +26,14 @@ def test_database_url():
 def app(test_database_url):
     app_module.app.config.update(
         TESTING=True,
+        RATELIMIT_ENABLED=False,
         SQLALCHEMY_DATABASE_URI=test_database_url,
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         JWT_SECRET_KEY="test-secret-key-for-pytest-at-least-32-characters",
         CACHE_TYPE="SimpleCache",
         CACHE_DEFAULT_TIMEOUT=1800,
     )
+    app_module.limiter.enabled = False
 
     app_module.cache.init_app(app_module.app)
 

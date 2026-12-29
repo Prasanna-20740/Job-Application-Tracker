@@ -146,6 +146,29 @@ def test_logout_revokes_access_and_refresh_tokens(client):
     assert refresh_response.status_code == 401
 
 
+
+def test_logout_invalid_refresh_token_does_not_revoke_access(client):
+    register_user(client)
+    login_response = login_user(client)
+    access_token = login_response.json["access_token"]
+
+    logout_response = client.post(
+        "/api/auth/logout",
+        headers={"Authorization": f"Bearer {access_token}"},
+        json={"refresh_token": "invalid-refresh-token"}
+    )
+
+    assert logout_response.status_code == 400
+
+    # Access token must remain valid because logout was rejected.
+    access_response = client.get(
+        "/applications",
+        headers={"Authorization": f"Bearer {access_token}"}
+    )
+
+    assert access_response.status_code != 401
+
+
 def test_protected_endpoint_without_token(app):
     unauthenticated_client = app.test_client()
 

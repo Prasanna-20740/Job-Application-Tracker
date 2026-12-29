@@ -1,4 +1,4 @@
-﻿import hashlib
+import hashlib
 import hmac
 import json
 import logging
@@ -202,7 +202,8 @@ def deliver_pending_webhooks():
                 target_url,
                 data=body,
                 headers=headers,
-                timeout=WEBHOOK_TIMEOUT
+                timeout=WEBHOOK_TIMEOUT,
+                allow_redirects=False
             )
 
             response.raise_for_status()

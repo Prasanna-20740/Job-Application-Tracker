@@ -68,7 +68,7 @@ from flask_migrate import Migrate
 from redis import Redis
 from sqlalchemy import text
 from werkzeug.utils import secure_filename
-from PyPDF2 import PdfReader
+from pypdf import PdfReader
 from schemas.application_schema import ApplicationSchema
 from marshmallow import ValidationError
 def encrypt_webhook_url(webhook_url):
@@ -330,7 +330,24 @@ Talisman(
     force_https=False,
     frame_options="DENY",
     referrer_policy="strict-origin-when-cross-origin",
-    content_security_policy=None
+    content_security_policy={
+        "default-src": ["'self'"],
+        "script-src": [
+            "'self'",
+            "'sha256-0l7jaR6NNjiLLJ2qocdy2nOHYIG++0+bcSJVLPggZWw='",
+            "'unsafe-hashes'",
+            "'sha256-t07Wi8kXvUsGb9nvFVPKLOvA/h+IunEiOz2d/9vlJXU='"
+        ],
+        "style-src": [
+            "'self'",
+            "'sha256-BMA3RBkUygxa3xW2oZSjB/AWXM4Q7jQ6uaCFeWiIXuM='",
+            "'sha256-c485UmyGra4Qbo/84+PfDEiIfSk1vPr6Oi3vjb8VzUg='"
+        ],
+        "img-src": ["'self'", "data:"],
+        "object-src": ["'none'"],
+        "base-uri": ["'self'"],
+        "frame-ancestors": ["'none'"]
+    }
 )
 
 # --------------------------------------------------
@@ -1421,6 +1438,7 @@ def home():
 # --------------------------------------------------
 
 @app.route("/api/auth/register", methods=["POST"])
+@limiter.limit("5 per minute")
 def register():
 
     data = request.get_json()
@@ -1470,6 +1488,7 @@ def register():
 
 
 @app.route("/api/auth/login", methods=["POST"])
+@limiter.limit("5 per minute")
 def login():
 
     data = request.get_json()
@@ -2751,51 +2770,51 @@ def get_my_job_application_detail(app_id):
 @app.route("/api/auth/logout", methods=["POST"])
 @jwt_required()
 def logout():
-
     try:
         current_user_id = str(get_jwt_identity())
-
-        # Revoke access token
         access_jti = get_jwt()["jti"]
 
-        access_blocked = TokenBlocklist.query.filter_by(
-            jti=access_jti
-        ).first()
-
-        if access_blocked is None:
-            db.session.add(
-                TokenBlocklist(jti=access_jti)
-            )
-
-        db.session.commit()
-
-        # Revoke refresh token if supplied
         data = request.get_json(silent=True) or {}
-        refresh_token = data.get("refresh_token")
+        if not isinstance(data, dict):
+            return jsonify({"error": "Invalid request body"}), 400
 
+        refresh_token = data.get("refresh_token")
+        refresh_jti = None
+
+        # Validate the optional refresh token before changing the blocklist.
         if refresh_token:
-            refresh_payload = decode_token(refresh_token)
+            try:
+                refresh_payload = decode_token(refresh_token)
+            except Exception:
+                return jsonify({"error": "Invalid refresh token"}), 400
 
             if (
                 refresh_payload.get("type") != "refresh"
                 or refresh_payload.get("sub") != current_user_id
             ):
-                return jsonify({
-                    "error": "Invalid refresh token"
-                }), 400
+                return jsonify({"error": "Invalid refresh token"}), 400
 
-            refresh_jti = refresh_payload["jti"]
+            refresh_jti = refresh_payload.get("jti")
+            if not refresh_jti:
+                return jsonify({"error": "Invalid refresh token"}), 400
 
-            refresh_blocked = TokenBlocklist.query.filter_by(
-                jti=refresh_jti
-            ).first()
+        # Revoke both tokens in one database transaction.
+        token_ids = [access_jti]
+        if refresh_jti:
+            token_ids.append(refresh_jti)
 
-            if refresh_blocked is None:
-                db.session.add(
-                    TokenBlocklist(jti=refresh_jti)
-                )
+        existing = {
+            row.jti
+            for row in TokenBlocklist.query.filter(
+                TokenBlocklist.jti.in_(token_ids)
+            ).all()
+        }
 
-                db.session.commit()
+        for token_id in token_ids:
+            if token_id not in existing:
+                db.session.add(TokenBlocklist(jti=token_id))
+
+        db.session.commit()
 
         return jsonify({
             "message": "Logout successful. Access and refresh tokens revoked."
@@ -2804,13 +2823,9 @@ def logout():
     except Exception:
         db.session.rollback()
         logger.exception("Error during logout")
-
-        return jsonify({
-            "error": "Logout failed"
-        }), 500
+        return jsonify({"error": "Logout failed"}), 500
 
 
-# --------------------------------------------------
 # User Settings APIs - Day 33
 # --------------------------------------------------
 

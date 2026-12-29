@@ -1,4 +1,9 @@
 
+import pytest
+
+from app import ApplicationStatus
+
+
 def test_home_api(client):
     response = client.get("/")
 
@@ -112,6 +117,58 @@ def test_get_applications(client):
     assert response.status_code == 200
     assert len(response.json["applications"]) == 1
     assert response.json["applications"][0]["company"] == "Google"
+
+
+@pytest.mark.parametrize(
+    "status_filter",
+    [
+        "APPLIED OR 1=1 --",
+        "' OR '1'='1",
+        "APPLIED; DROP TABLE users",
+        "NOT_A_REAL_STATUS",
+    ],
+)
+def test_get_applications_rejects_invalid_status_filters(client, status_filter):
+    response = client.get(
+        "/applications",
+        query_string={"status": status_filter},
+    )
+
+    assert response.status_code == 400
+    assert response.json["error"] == "Invalid application status"
+
+
+@pytest.mark.parametrize(
+    "status_filter",
+    [status.value for status in ApplicationStatus],
+)
+def test_get_applications_filters_by_valid_status(
+    client, factories, auth_user, status_filter
+):
+    selected_status = ApplicationStatus(status_filter)
+    other_status = (
+        ApplicationStatus.REJECTED
+        if selected_status != ApplicationStatus.REJECTED
+        else ApplicationStatus.APPLIED
+    )
+    factories["application"].create(
+        user=auth_user,
+        status=selected_status,
+    )
+    factories["application"].create(
+        user=auth_user,
+        status=other_status,
+    )
+
+    response = client.get(
+        "/applications",
+        query_string={"status": status_filter.lower()},
+    )
+
+    assert response.status_code == 200
+    assert response.json["pagination"]["total"] == 1
+    assert len(response.json["applications"]) == 1
+    assert response.json["applications"][0]["status"] == status_filter
 
 
 def test_get_application_by_id(client):
