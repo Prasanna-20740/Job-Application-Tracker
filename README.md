@@ -1,10 +1,14 @@
-# Job Application Tracker – JobTrack AI
 
-A full-stack AI-powered Job Application Tracker built with **Python, Flask, PostgreSQL, Redis, React, and Docker**. JobTrack AI helps job seekers organize applications, discover opportunities, analyze resumes, match jobs, track application progress, and manage their career journey.
+# JobTrack AI – Job Application Tracker
+
+A full-stack AI-powered Job Application Tracker built using **Python, Flask, PostgreSQL, Redis, React, and Docker**.
+
+JobTrack AI helps job seekers manage job applications, discover job opportunities, analyze resumes, match resumes with job descriptions, receive job recommendations, and track their career progress through an interactive dashboard.
 
 **Developer:** Prasanna P  
-**Project Duration:** Day 1 – Day 41  
-**Current Stage:** Full-stack development, AI-powered job matching, role-based portals, browser extension, and landing page completed.
+**Project Duration:** Day 01 – Day 45  
+**Project Type:** Full-Stack Web Application  
+**Current Stage:** Full-stack development, AI-powered job matching, role-based portals, Chrome Extension, deployment, and monitoring.
 
 ---
 
@@ -13,7 +17,7 @@ A full-stack AI-powered Job Application Tracker built with **Python, Flask, Post
 1. Project Overview
 2. Features
 3. Technology Stack
-4. Development Progress
+4. Development Progress – Day 01 to Day 45
 5. AI Job Matching
 6. System Architecture
 7. Project Structure
@@ -22,9 +26,11 @@ A full-stack AI-powered Job Application Tracker built with **Python, Flask, Post
 10. API Documentation
 11. Testing
 12. Performance and SEO
-13. Security
-14. Future Enhancements
-15. Developer
+13. Deployment
+14. Monitoring
+15. Security
+16. Future Enhancements
+17. Developer
 
 ---
 
@@ -43,9 +49,11 @@ The platform provides:
 - Resume upload and management.
 - Real-time notifications.
 - Analytics dashboard.
-- Separate User, HR, and Admin portals.
+- Separate USER, HR, and ADMIN portals.
 - LinkedIn Job Saver Chrome Extension.
 - Public marketing landing page.
+- Cloud deployment.
+- Application health monitoring.
 
 The backend is developed using Flask and PostgreSQL, with Redis for caching, messaging, and background task processing.
 
@@ -59,8 +67,9 @@ The frontend is developed using React and Vite with responsive UI, authenticatio
 
 - RESTful API development using Flask.
 - PostgreSQL database integration.
+- SQLAlchemy ORM.
 - JWT authentication with access and refresh tokens.
-- User, HR, and Admin role management.
+- USER, HR, and ADMIN role management.
 - Role-based authorization.
 - HR registration and approval workflow.
 - Job application CRUD operations.
@@ -69,6 +78,7 @@ The frontend is developed using React and Vite with responsive UI, authenticatio
 - Redis caching.
 - Redis Pub/Sub messaging.
 - Application analytics and statistics.
+- CSV export.
 - Resume upload and deletion APIs.
 - PDF validation with a 5 MB file-size limit.
 - Asynchronous resume parsing using Celery.
@@ -76,9 +86,11 @@ The frontend is developed using React and Vite with responsive UI, authenticatio
 - Authenticated Server-Sent Events (SSE).
 - Slack webhook integration.
 - Encrypted Slack webhook storage.
+- HMAC webhook signature verification.
 - User timezone settings.
-- API rate limiting and security configuration.
+- API rate limiting.
 - Audit logging.
+- API versioning.
 - Docker containerization.
 - PostgreSQL integration testing using Testcontainers.
 - API performance testing using Locust.
@@ -112,29 +124,34 @@ The frontend is developed using React and Vite with responsive UI, authenticatio
 - Light and dark theme.
 - Profile and settings management.
 - Public marketing landing page.
-- Mock pricing section.
 - SEO metadata and Open Graph tags.
-- Dynamic page titles using React Helmet.
+- Dynamic page titles using React Helmet Async.
 - Mobile-first landing page design.
 
-### Role-Based Portals
+### USER Portal
 
-**USER Portal**
 - Manage job applications.
 - Search for jobs.
+- Upload and manage resumes.
 - Analyze resumes and job descriptions.
 - View recommended jobs.
+- Check job matching scores.
 - Track application progress.
+- View analytics.
 - Manage profile and settings.
+- Receive real-time notifications.
 
-**HR Portal**
-- HR registration and approval workflow.
+### HR Portal
+
+- HR registration.
+- Admin approval workflow.
 - HR dashboard.
 - Manage job openings.
-- View applications.
+- View candidate applications.
 - Review candidate applications.
 
-**ADMIN Portal**
+### ADMIN Portal
+
 - Admin dashboard.
 - User management.
 - HR verification and approval.
@@ -149,7 +166,7 @@ The frontend is developed using React and Vite with responsive UI, authenticatio
 - Pre-fill the Job Application form.
 - Allow users to review and manually submit applications.
 
-The extension does not automatically submit job applications.
+**Note:** The extension does not automatically submit job applications.
 
 ---
 
@@ -172,6 +189,7 @@ The extension does not automatically submit job applications.
 | Notifications | Sonner |
 | SEO | React Helmet Async |
 | Database | PostgreSQL |
+| ORM | SQLAlchemy |
 | Cache and Messaging | Redis |
 | Authentication | JWT |
 | Real-Time Communication | SSE |
@@ -186,33 +204,111 @@ The extension does not automatically submit job applications.
 | Version Control | Git, GitHub |
 | Code Quality | ESLint, Prettier |
 | Performance Auditing | Lighthouse |
+| Frontend Deployment | Vercel |
+| Backend Deployment | Render |
+| Cloud Database | Render PostgreSQL |
+| Managed Redis | Upstash Redis |
+| Error Monitoring | Sentry |
+| Uptime Monitoring | Better Stack |
+| Metrics Monitoring | Prometheus, Blackbox Exporter |
 
 ---
 
-## 4. Development Progress
+## 4. Development Progress – Day 01 to Day 45
 
-### Backend Development – Days 1 to 20
+### Backend Development – Days 01 to 20
 
-- Flask application setup.
-- REST API development.
-- PostgreSQL integration.
-- Job application CRUD operations.
-- JWT authentication.
-- External job search integration using Adzuna.
-- Redis caching.
-- Email reminders using Mailtrap.
-- CSV export.
-- Application analytics.
-- Application status history.
-- Admin functionality and audit logging.
-- Webhook integration and HMAC verification.
-- API security and rate limiting.
-- Celery background tasks.
-- API versioning.
-- Analytics performance optimization.
-- Docker containerization.
-- Testcontainers integration testing.
-- Locust API performance testing.
+**Day 01 – Project Initialization**
+- Created the Job Application Tracker project.
+- Set up the Python development environment.
+- Initialized the Flask application.
+- Configured the initial project structure.
+
+**Day 02 – REST API Development**
+- Created Flask API routes.
+- Implemented request and response handling.
+- Organized backend application modules.
+
+**Day 03 – PostgreSQL Integration**
+- Configured PostgreSQL database.
+- Integrated SQLAlchemy ORM.
+- Created database models.
+
+**Day 04 – Job Application CRUD**
+- Implemented Create, Read, Update, and Delete operations.
+- Added job application management APIs.
+- Integrated database operations.
+
+**Day 05 – JWT Authentication**
+- Implemented user registration and login.
+- Configured JWT authentication.
+- Added protected API routes.
+
+**Day 06 – External Job Search**
+- Integrated Adzuna Job Search API.
+- Implemented external job data retrieval.
+- Added job search functionality.
+
+**Day 07 – Redis Caching**
+- Integrated Redis.
+- Implemented caching for external job search.
+- Improved API response efficiency.
+
+**Day 08 – Email Reminders**
+- Integrated Mailtrap for email testing.
+- Implemented application reminder functionality.
+
+**Day 09 – CSV Export**
+- Implemented job application CSV export.
+- Added downloadable application records.
+
+**Day 10 – Application Analytics**
+- Developed analytics APIs.
+- Added application statistics and summaries.
+
+**Day 11 – Application Status History**
+- Implemented application status tracking.
+- Added status history management.
+
+**Day 12 – Admin Functionality**
+- Added administrative functionality.
+- Implemented audit logging.
+
+**Day 13 – Webhook Integration**
+- Implemented webhook functionality.
+- Added HMAC signature verification.
+
+**Day 14 – API Security**
+- Improved API security.
+- Added request validation and rate limiting.
+
+**Day 15 – Celery Background Tasks**
+- Integrated Celery.
+- Configured Redis as the task broker.
+- Implemented background task processing.
+
+**Day 16 – API Versioning**
+- Organized API versioning.
+- Implemented versioned API routes.
+
+**Day 17 – Analytics Optimization**
+- Improved analytics API performance.
+- Optimized database queries and caching.
+
+**Day 18 – Docker Containerization**
+- Created Docker configuration.
+- Added Docker Compose services.
+- Containerized the application environment.
+
+**Day 19 – Integration Testing**
+- Integrated Testcontainers.
+- Tested PostgreSQL database operations.
+- Improved backend test coverage.
+
+**Day 20 – Performance Testing**
+- Integrated Locust.
+- Created API performance testing scenarios.
+- Tested backend endpoint performance.
 
 ### Frontend Development – Days 21 to 32
 
@@ -280,7 +376,7 @@ The extension does not automatically submit job applications.
 - Added notification bell and unread count.
 - Added real-time toast alerts.
 
-### Advanced Full-Stack Development – Days 33 to 41
+### Advanced Full-Stack Development – Days 33 to 42
 
 **Day 33 – Slack Webhook Security and User Settings**
 - Implemented encrypted Slack webhook storage.
@@ -306,8 +402,10 @@ The extension does not automatically submit job applications.
 - Improved production build performance.
 
 **Days 36–39 – Full-Stack Feature Development**
-- Continued full-stack project development and feature integration.
-- Improved frontend and backend functionality.
+- Continued full-stack project development.
+- Integrated frontend and backend functionality.
+- Improved application workflows.
+- Worked on feature integration and application stability.
 
 **Day 40 – AI Job Matching and LinkedIn Job Saver**
 - Implemented AI-powered resume analysis.
@@ -332,30 +430,58 @@ The extension does not automatically submit job applications.
 - Added semantic HTML main landmark.
 - Tested using Chrome Lighthouse on mobile with Slow 4G simulation.
 
-### Day 41 Lighthouse Results
+**Day 42 – Full-Stack Integration and Review**
+- Continued full-stack integration and project review.
+- Reviewed frontend and backend workflows.
+- Worked on application stability and feature integration.
 
-| Category | Score |
-|---|---:|
-| Performance | 98 |
-| Accessibility | 100 |
-| Best Practices | 100 |
-| SEO | 100 |
+*Note: Individual Day 42 task-level records are not available; this entry is a general project-progress summary.*
 
-**Performance Metrics**
+### Deployment and Monitoring – Days 43 to 45
 
-| Metric | Result |
-|---|---:|
-| First Contentful Paint | 1.3 s |
-| Largest Contentful Paint | 1.3 s |
-| Total Blocking Time | 160 ms |
-| Cumulative Layout Shift | 0 |
-| Speed Index | 2.1 s |
+**Day 43 – Frontend Deployment Using Vercel**
+- Prepared the React frontend for production.
+- Configured the Vercel deployment.
+- Connected the GitHub repository.
+- Deployed the frontend application.
+- Verified the deployed frontend.
+- Configured production frontend environment settings.
 
-Test environment:
-- Chrome Lighthouse 13.6.0.
-- Emulated Moto G Power.
-- Slow 4G throttling.
-- Mobile initial page load.
+**Live Frontend:**
+
+https://job-application-tracker-pv-5cc7.vercel.app/
+
+**Day 44 – Backend Deployment Using Render**
+- Prepared the Flask backend for production deployment.
+- Configured Docker-based backend deployment.
+- Configured Gunicorn application server.
+- Deployed the backend using Render.
+- Configured Render PostgreSQL.
+- Integrated Upstash Redis.
+- Configured frontend-to-backend API communication.
+- Updated Vercel API rewrite configuration.
+- Verified backend health and service connectivity.
+
+**Live Backend:**
+
+https://jobtrack-api-a335.onrender.com
+
+**Backend Health Check:**
+
+https://jobtrack-api-a335.onrender.com/api/health
+
+**Day 45 – Application Monitoring and Observability**
+- Integrated Sentry for frontend error monitoring.
+- Configured Sentry backend monitoring.
+- Configured Better Stack uptime monitoring.
+- Added backend health-check monitoring.
+- Configured periodic health checks.
+- Added Prometheus monitoring configuration.
+- Integrated Blackbox Exporter.
+- Configured monitoring targets for the deployed frontend and backend.
+- Worked on Grafana monitoring setup.
+
+*Note: Grafana verification was blocked by Docker Desktop storage issues during this stage.*
 
 ---
 
@@ -395,24 +521,41 @@ The matching score represents estimated job relevance and is not a guarantee of 
 The application follows a full-stack frontend-backend architecture.
 
 ```text
-                 React Frontend
-                       |
-                 React Router
-                       |
-                 Axios API Client
-                       |
-                 Flask Backend
-                       |
-        +--------------+--------------+
-        |              |              |
-     PostgreSQL      Redis          Celery
-        |              |              |
-     App Data       Cache / Pub     Background
-                    Sub Events       Tasks
-                       |              |
-                      SSE           Flower
-                       |
-                React Notification UI
+                    React Frontend
+                          |
+                    React Router
+                          |
+                    Axios API Client
+                          |
+                    Flask Backend
+                          |
+          +---------------+---------------+
+          |               |               |
+       PostgreSQL       Redis           Celery
+          |               |               |
+       App Data       Cache / Pub       Background
+                      Sub Events         Tasks
+                          |               |
+                         SSE            Flower
+                          |
+                 React Notification UI
+
+                 External Integrations
+                          |
+              +-----------+-----------+
+              |           |           |
+            Adzuna      Slack       Sentry
+              |
+          Job Search
+
+                 Deployment
+                      |
+          +-----------+-----------+
+          |                       |
+        Vercel                  Render
+      Frontend                  Backend
+                                  |
+                         PostgreSQL / Redis
 ```
 
 ### Architecture Components
@@ -505,8 +648,9 @@ Job-Application-Tracker/
 
 ### 1. Clone Repository
 
-```bash
+```powershell
 git clone https://github.com/Prasanna-20740/Job-Application-Tracker.git
+
 cd Job-Application-Tracker
 ```
 
@@ -542,6 +686,7 @@ Never commit actual credentials or secret keys.
 
 ```powershell
 cd frontend
+
 npm install
 ```
 
@@ -565,7 +710,7 @@ docker compose ps
 
 ### Backend Health Check
 
-The configured local backend host port is **5003**.
+The configured local backend host port is 5003.
 
 ```text
 http://127.0.0.1:5003/api/health
@@ -649,6 +794,18 @@ npm run lint --prefix .\frontend
 npm run build --prefix .\frontend
 ```
 
+### Frontend Dependency Audit
+
+```powershell
+npm audit --prefix .\frontend
+```
+
+### Python Dependency Audit
+
+```powershell
+python -m pip_audit
+```
+
 ### Performance Testing
 
 ```powershell
@@ -694,13 +851,109 @@ http://localhost:8089
 | Best Practices | 100 |
 | SEO | 100 |
 
-Mobile Slow 4G LCP: **1.3 seconds**.
+### Performance Metrics
+
+| Metric | Result |
+|---|---:|
+| First Contentful Paint | 1.3 s |
+| Largest Contentful Paint | 1.3 s |
+| Total Blocking Time | 160 ms |
+| Cumulative Layout Shift | 0 |
+| Speed Index | 2.1 s |
+
+Test environment:
+
+- Chrome Lighthouse 13.6.0.
+- Emulated Moto G Power.
+- Slow 4G throttling.
+- Mobile initial page load.
 
 ---
 
-## 13. Security
+## 13. Deployment
 
-Security measures implemented:
+JobTrack AI is deployed using Vercel, Render, and Upstash.
+
+### Frontend Deployment – Vercel
+
+- React frontend deployed using Vercel.
+- GitHub repository connected.
+- Production build configured.
+- Frontend API communication configured.
+
+**Live Frontend:**
+
+https://job-application-tracker-pv-5cc7.vercel.app/
+
+### Backend Deployment – Render
+
+- Flask backend deployed using Docker.
+- Gunicorn used as the production application server.
+- Render PostgreSQL configured.
+- Production Redis configured through Upstash.
+- API communication configured with the frontend.
+
+**Live Backend:**
+
+https://jobtrack-api-a335.onrender.com
+
+### Database – Render PostgreSQL
+
+- Configured PostgreSQL database.
+- Connected backend to the production database.
+- Used environment-based database configuration.
+
+### Redis – Upstash
+
+- Integrated managed Redis.
+- Configured Redis connections for caching and application services.
+
+### Production Health Check
+
+```text
+https://jobtrack-api-a335.onrender.com/api/health
+```
+
+The health endpoint is used to check backend service and dependency connectivity.
+
+---
+
+## 14. Monitoring
+
+Monitoring and observability were introduced during Day 45.
+
+### Sentry
+
+- Configured frontend error monitoring.
+- Configured backend error monitoring.
+- Added application error tracking.
+
+### Better Stack
+
+- Configured backend uptime monitoring.
+- Added periodic health-check monitoring.
+- Verified monitoring using a test notification.
+
+### Prometheus
+
+- Added Prometheus monitoring configuration.
+- Configured monitoring targets for frontend and backend services.
+
+### Blackbox Exporter
+
+- Integrated Blackbox Exporter.
+- Configured HTTP endpoint monitoring.
+
+### Grafana
+
+- Started Grafana monitoring setup.
+- Dashboard verification remained pending because of Docker Desktop storage issues.
+
+---
+
+## 15. Security
+
+Security measures implemented during the first 45 days include:
 
 - JWT authentication.
 - Access and refresh token handling.
@@ -724,19 +977,21 @@ Never upload passwords, tokens, secret keys, or production credentials to GitHub
 
 ---
 
-## 14. Future Enhancements
+## 16. Future Enhancements
 
-- Production deployment and CI/CD improvements.
+- Complete and improve monitoring dashboards.
 - Expand frontend automated test coverage.
 - Improve application monitoring and logging.
 - Enhance AI job matching and recommendations.
 - Improve accessibility and performance.
 - Add additional notification preferences.
 - Expand HR recruitment workflows.
+- Improve CI/CD automation.
+- Continue security testing and audit improvements.
 
 ---
 
-## 15. Developer
+## 17. Developer
 
 **Prasanna P**
 
@@ -750,10 +1005,13 @@ B.Tech – Artificial Intelligence and Data Science
 
 https://github.com/Prasanna-20740/Job-Application-Tracker
 
+### Live Application
+
+- **Frontend:** https://job-application-tracker-pv-5cc7.vercel.app/
+- **Backend:** https://jobtrack-api-a335.onrender.com
+
 ---
 
 **Built with Python, Flask, React, PostgreSQL, Redis, Celery, and Docker.**
 
-*Developed incrementally through 41 days of hands-on full-stack software engineering.*
-
-<!-- Render auto-deploy verification -->
+*Developed incrementally through 45 days of hands-on full-stack software engineering.*
