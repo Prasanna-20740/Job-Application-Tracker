@@ -404,3 +404,82 @@ def test_education_matcher_aliases_specializations_and_edge_cases():
     assert compute_education_relevance("", "B.Tech") == 1.0
     assert compute_education_relevance([123, None, ""], ["B.Tech"]) == 1.0
     assert compute_education_relevance(["B.Tech"], [123, True, ""]) == 0.5
+
+
+def test_unified_candidate_matching_manual_resume_and_combined():
+    from types import SimpleNamespace
+    from services.job_matching_service import (
+        build_candidate_profile,
+        compute_job_match_for_candidate,
+        generate_candidate_version,
+    )
+
+    job = _make_job_ns(title="Python Backend Developer", work_mode="Onsite", location="Chennai, India")
+    ja = _make_job_analysis_ns(required_skills=["Python", "Flask", "React"], min_exp=2.0, qualifications=["B.Tech"])
+
+    # Manual profile only
+    pp = SimpleNamespace(
+        id=10,
+        technical_skills=["JS", "ReactJS", "React"],
+        degree="B.Tech",
+        department="Computer Science",
+        experience_years=2.0,
+        preferred_role="Python Backend Developer",
+        preferred_location=["Chennai"],
+        work_mode=["Onsite"],
+    )
+    manual = build_candidate_profile(professional_profile=pp)
+    assert manual["skills"] == ["JavaScript", "React"]
+    assert manual["experience_years"] == 2.0
+    assert manual["resume_analysis_id"] is None
+    assert manual["professional_profile_id"] == 10
+    manual_res = compute_job_match_for_candidate(manual, ja, job)
+    assert "React" in manual_res["matched_skills"]
+    assert "Python" in manual_res["missing_skills"]
+    assert manual_res["explanation"]["location_score"] == 100.0
+    assert len(manual_res["candidate_version"]) == 64
+
+    # Resume analysis only
+    ra = _make_resume_ns(skills=["Python", "Flask", "react"], summary="Backend APIs", years=3.0, education=["BTech"])
+    ra.id = 20
+    ra.certifications_json = ["AWS CCP"]
+    resume_only = build_candidate_profile(resume_analysis=ra)
+    assert resume_only["resume_analysis_id"] == 20
+    assert resume_only["professional_profile_id"] is None
+    resume_res = compute_job_match_for_candidate(resume_only, ja, job)
+    assert resume_res["explanation"]["skills_score"] == 100.0
+
+    # Combined profile + resume (deduplicates React across both)
+    combined = build_candidate_profile(resume_analysis=ra, professional_profile=pp)
+    assert [s.lower() for s in combined["skills"]].count("react") == 1
+    assert combined["resume_analysis_id"] == 20
+    assert combined["professional_profile_id"] == 10
+    combined_res = compute_job_match_for_candidate(combined, ja, job)
+    assert combined_res["explanation"]["skills_score"] == 100.0
+    assert combined_res["score"] == 100.0
+
+    # Missing education / experience stay neutral (not zero)
+    sparse_pp = SimpleNamespace(
+        id=11,
+        technical_skills=["Python"],
+        degree=None,
+        department=None,
+        experience_years=None,
+        preferred_role=None,
+        preferred_location=[],
+        work_mode=[],
+    )
+    sparse = build_candidate_profile(professional_profile=sparse_pp)
+    assert sparse["experience_years"] is None
+    sparse_res = compute_job_match_for_candidate(sparse, ja, job)
+    assert sparse_res["explanation"]["experience_score"] == 50.0
+    assert sparse_res["explanation"]["education_score"] == 50.0
+
+    # Identical normalized input -> identical candidate_version; changed -> new version
+    v1 = generate_candidate_version(build_candidate_profile(professional_profile=pp))
+    v2 = generate_candidate_version(build_candidate_profile(professional_profile=pp))
+    assert v1 == v2
+
+    pp_changed = SimpleNamespace(**{**pp.__dict__, "technical_skills": ["Python", "React"]})
+    v3 = generate_candidate_version(build_candidate_profile(professional_profile=pp_changed))
+    assert v3 != v1

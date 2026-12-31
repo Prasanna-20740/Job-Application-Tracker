@@ -662,15 +662,56 @@ class JobAnalysis(db.Model):
         }
 
 
+class ProfessionalProfile(db.Model):
+    __tablename__ = "user_professional_profiles"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), unique=True, nullable=False)
+    full_name = db.Column(db.String(150), nullable=True)
+    phone = db.Column(db.String(20), nullable=True)
+    current_city = db.Column(db.String(100), nullable=True)
+    current_state = db.Column(db.String(100), nullable=True)
+    degree = db.Column(db.String(150), nullable=True)
+    department = db.Column(db.String(150), nullable=True)
+    college = db.Column(db.String(200), nullable=True)
+    graduation_year = db.Column(db.Integer, nullable=True)
+    cgpa = db.Column(db.Numeric(4, 2), nullable=True)
+    technical_skills = db.Column(db.JSON, nullable=False, default=list)
+    soft_skills = db.Column(db.JSON, nullable=False, default=list)
+    experience_type = db.Column(db.String(30), nullable=True)
+    experience_years = db.Column(db.Numeric(4, 1), nullable=True)
+    experience_details = db.Column(db.JSON, nullable=False, default=list)
+    projects = db.Column(db.JSON, nullable=False, default=list)
+    preferred_role = db.Column(db.String(150), nullable=True)
+    preferred_industry = db.Column(db.String(150), nullable=True)
+    preferred_location = db.Column(db.JSON, nullable=False, default=list)
+    work_mode = db.Column(db.JSON, nullable=False, default=list)
+    employment_type = db.Column(db.JSON, nullable=False, default=list)
+    expected_salary = db.Column(db.Numeric(12, 2), nullable=True)
+    languages = db.Column(db.JSON, nullable=False, default=list)
+    linkedin_url = db.Column(db.String(500), nullable=True)
+    github_url = db.Column(db.String(500), nullable=True)
+    portfolio_url = db.Column(db.String(500), nullable=True)
+    profile_status = db.Column(db.String(30), nullable=False, default="DRAFT", index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    user = db.relationship("User", backref=db.backref("professional_profile", uselist=False))
+
+
 class JobMatch(db.Model):
     __tablename__ = "job_matches"
     __table_args__ = (
         db.UniqueConstraint(
             "user_id",
             "job_id",
-            "resume_analysis_id",
             "job_analysis_id",
-            name="uq_user_job_analysis_match",
+            "candidate_version",
+            name="uq_user_job_candidate_version_match",
+        ),
+        db.CheckConstraint(
+            "resume_analysis_id IS NOT NULL OR professional_profile_id IS NOT NULL",
+            name="ck_job_matches_candidate_source",
         ),
     )
 
@@ -680,7 +721,13 @@ class JobMatch(db.Model):
     resume_analysis_id = db.Column(
         db.Integer,
         db.ForeignKey("user_resume_analyses.id"),
-        nullable=False,
+        nullable=True,
+        index=True,
+    )
+    professional_profile_id = db.Column(
+        db.Integer,
+        db.ForeignKey("user_professional_profiles.id"),
+        nullable=True,
         index=True,
     )
     job_analysis_id = db.Column(
@@ -689,6 +736,7 @@ class JobMatch(db.Model):
         nullable=False,
         index=True,
     )
+    candidate_version = db.Column(db.String(64), nullable=False)
     score = db.Column(db.Float, nullable=False, index=True)
     matched_skills_json = db.Column(db.JSON, nullable=True)
     missing_skills_json = db.Column(db.JSON, nullable=True)
@@ -698,6 +746,7 @@ class JobMatch(db.Model):
     user = db.relationship("User", foreign_keys=[user_id])
     job = db.relationship("Job", foreign_keys=[job_id])
     resume_analysis = db.relationship("UserResumeAnalysis", foreign_keys=[resume_analysis_id])
+    professional_profile = db.relationship("ProfessionalProfile", foreign_keys=[professional_profile_id])
     job_analysis = db.relationship("JobAnalysis", foreign_keys=[job_analysis_id])
 
     def to_dict(self):
@@ -706,7 +755,9 @@ class JobMatch(db.Model):
             "user_id": self.user_id,
             "job_id": self.job_id,
             "resume_analysis_id": self.resume_analysis_id,
+            "professional_profile_id": self.professional_profile_id,
             "job_analysis_id": self.job_analysis_id,
+            "candidate_version": self.candidate_version,
             "score": self.score,
             "matched_skills": self.matched_skills_json or [],
             "missing_skills": self.missing_skills_json or [],
@@ -2362,6 +2413,30 @@ def _get_owned_job(job_id):
     return job, None
 
 
+JOB_MATCH_RELEVANT_FIELDS = (
+    "title",
+    "description",
+    "required_skills",
+    "experience_level",
+    "qualification",
+    "responsibilities",
+    "employment_type",
+    "work_mode",
+    "location",
+    "application_deadline",
+)
+
+
+def _enqueue_job_matching(job_id):
+    try:
+        from tasks import match_job_for_eligible_candidates_task
+        if app.config.get("TESTING") and not hasattr(match_job_for_eligible_candidates_task.delay, "assert_called"):
+            return
+        match_job_for_eligible_candidates_task.delay(job_id)
+    except Exception:
+        logger.warning("Failed to enqueue candidate matching for job_id=%s", job_id)
+
+
 @app.route("/api/hr/jobs", methods=["POST"])
 @role_required(Role.ADMIN, Role.HR)
 def create_hr_job():
@@ -2380,6 +2455,8 @@ def create_hr_job():
         )
         db.session.add(job)
         db.session.commit()
+        if job.status == "PUBLISHED" and job.application_deadline >= date.today():
+            _enqueue_job_matching(job.id)
         return jsonify({"message": "Job created successfully", "job": job.to_dict()}), 201
     except Exception:
         db.session.rollback()
@@ -2434,11 +2511,15 @@ def update_hr_job(job_id):
     if err:
         return jsonify({"error": err}), 400
 
+    before = {field: getattr(job, field) for field in JOB_MATCH_RELEVANT_FIELDS}
     try:
         for key, value in parsed.items():
             if key != "status":
                 setattr(job, key, value)
         db.session.commit()
+        changed = any(getattr(job, field) != before[field] for field in JOB_MATCH_RELEVANT_FIELDS)
+        if changed and job.status == "PUBLISHED" and job.application_deadline >= date.today():
+            _enqueue_job_matching(job.id)
         return jsonify({"message": "Job updated successfully", "job": job.to_dict()}), 200
     except Exception:
         db.session.rollback()
@@ -2451,9 +2532,12 @@ def publish_hr_job(job_id):
     job, err_resp = _get_owned_job(job_id)
     if err_resp:
         return err_resp
+    was_published = job.status == "PUBLISHED"
     job.status = "PUBLISHED"
     job.published_at = job.published_at or datetime.utcnow()
     db.session.commit()
+    if not was_published and job.application_deadline >= date.today():
+        _enqueue_job_matching(job.id)
     return jsonify({"message": "Job published", "job": job.to_dict()}), 200
 
 
@@ -5186,6 +5270,33 @@ def ai_resume_analysis_status():
     return jsonify({"status": latest.status, "analysis": latest.to_dict()}), 200
 
 
+def _resolve_current_candidate_version(user_id):
+    from services.job_matching_service import (
+        build_candidate_profile,
+        generate_candidate_version,
+    )
+
+    user = db.session.get(User, user_id)
+    if not user:
+        return None, None
+
+    profile = ProfessionalProfile.query.filter_by(user_id=user_id).first()
+    latest_ra = (
+        UserResumeAnalysis.query.filter_by(user_id=user_id, status="COMPLETED")
+        .order_by(UserResumeAnalysis.id.desc())
+        .first()
+    )
+    if not profile and not latest_ra:
+        return None, None
+
+    candidate_data = build_candidate_profile(
+        resume_analysis=latest_ra,
+        professional_profile=profile,
+        preferred_location=user.preferred_location,
+    )
+    return generate_candidate_version(candidate_data), candidate_data
+
+
 @app.route("/api/ai/recommended-jobs", methods=["GET"])
 @role_required(Role.USER)
 def ai_recommended_jobs():
@@ -5194,12 +5305,8 @@ def ai_recommended_jobs():
     per_page = min(50, max(1, request.args.get("per_page", 10, type=int)))
     today = date.today()
 
-    latest_ra = (
-        UserResumeAnalysis.query.filter_by(user_id=current_user_id, status="COMPLETED")
-        .order_by(UserResumeAnalysis.id.desc())
-        .first()
-    )
-    if not latest_ra:
+    candidate_version, _candidate_data = _resolve_current_candidate_version(current_user_id)
+    if not candidate_version:
         return jsonify({
             "recommendations": [],
             "pagination": {"page": page, "per_page": per_page, "total": 0, "pages": 0},
@@ -5210,7 +5317,7 @@ def ai_recommended_jobs():
         .join(Job, JobMatch.job_id == Job.id)
         .filter(
             JobMatch.user_id == current_user_id,
-            JobMatch.resume_analysis_id == latest_ra.id,
+            JobMatch.candidate_version == candidate_version,
             Job.status == "PUBLISHED",
             Job.application_deadline >= today,
         )
@@ -5223,9 +5330,7 @@ def ai_recommended_jobs():
         .all()
     )
 
-
     page_job_ids = [job.id for match, job in rows]
-
     applied_job_ids = set()
 
     if page_job_ids:
@@ -5237,7 +5342,7 @@ def ai_recommended_jobs():
                     JobApplication.user_id == current_user_id,
                     JobApplication.job_id.in_(page_job_ids),
                 )
-               .all()
+                .all()
             )
         }
 
@@ -5246,8 +5351,8 @@ def ai_recommended_jobs():
             "job": job.to_dict(),
             "match": match.to_dict(),
             "already_applied": job.id in applied_job_ids,
-       }
-       for match, job in rows
+        }
+        for match, job in rows
     ]
 
     return jsonify({
@@ -5271,8 +5376,16 @@ def ai_job_match_detail(job_id):
     if not job or job.status != "PUBLISHED" or job.application_deadline < today:
         return jsonify({"error": "Published job not found"}), 404
 
+    candidate_version, _candidate_data = _resolve_current_candidate_version(current_user_id)
+    if not candidate_version:
+        return jsonify({"error": "Match analysis not available for this job"}), 404
+
     match = (
-        JobMatch.query.filter_by(user_id=current_user_id, job_id=job_id)
+        JobMatch.query.filter_by(
+            user_id=current_user_id,
+            job_id=job_id,
+            candidate_version=candidate_version,
+        )
         .order_by(JobMatch.computed_at.desc(), JobMatch.id.desc())
         .first()
     )
@@ -5280,6 +5393,134 @@ def ai_job_match_detail(job_id):
         return jsonify({"error": "Match analysis not available for this job"}), 404
 
     return jsonify({"job": job.to_dict(), "match": match.to_dict()}), 200
+
+
+# --------------------------------------------------
+# Professional Profile CRUD APIs
+# --------------------------------------------------
+
+@app.route("/api/user/professional-profile", methods=["GET"])
+@role_required(Role.USER)
+def get_user_professional_profile():
+    from services.professional_profile_service import (
+        calculate_profile_completion,
+        serialize_professional_profile,
+    )
+
+    current_user_id = int(get_jwt_identity())
+    profile = ProfessionalProfile.query.filter_by(user_id=current_user_id).first()
+    return jsonify({
+        "exists": profile is not None,
+        "profile": serialize_professional_profile(profile),
+        "completion": calculate_profile_completion(profile),
+    }), 200
+
+
+@app.route("/api/user/professional-profile", methods=["PUT"])
+@role_required(Role.USER)
+def upsert_user_professional_profile():
+    from services.professional_profile_service import (
+        calculate_profile_completion,
+        serialize_professional_profile,
+        validate_profile_payload,
+    )
+    from tasks import compute_user_matches_task
+
+    current_user_id = int(get_jwt_identity())
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Valid JSON object is required"}), 400
+
+    updates, errors = validate_profile_payload(data)
+    if errors:
+        return jsonify({"error": "Validation failed", "details": errors}), 400
+
+    prev_version, _ = _resolve_current_candidate_version(current_user_id)
+
+    profile = ProfessionalProfile.query.filter_by(user_id=current_user_id).first()
+    if profile is None:
+        profile = ProfessionalProfile(user_id=current_user_id, profile_status="DRAFT")
+        db.session.add(profile)
+
+    for key, value in updates.items():
+        setattr(profile, key, value)
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to save professional profile for user_id=%s", current_user_id)
+        return jsonify({"error": "Failed to save professional profile"}), 500
+
+    new_version, _ = _resolve_current_candidate_version(current_user_id)
+    match_refresh_queued = False
+    if new_version and new_version != prev_version:
+        try:
+            compute_user_matches_task.delay(current_user_id)
+            match_refresh_queued = True
+        except Exception:
+            logger.warning("Failed to enqueue match refresh for user_id=%s", current_user_id)
+
+    return jsonify({
+        "message": "Professional profile saved",
+        "profile": serialize_professional_profile(profile),
+        "completion": calculate_profile_completion(profile),
+        "match_refresh_queued": match_refresh_queued,
+    }), 200
+
+
+@app.route("/api/user/professional-profile/completion", methods=["GET"])
+@role_required(Role.USER)
+def get_user_professional_profile_completion():
+    from services.professional_profile_service import calculate_profile_completion
+
+    current_user_id = int(get_jwt_identity())
+    profile = ProfessionalProfile.query.filter_by(user_id=current_user_id).first()
+    return jsonify(calculate_profile_completion(profile)), 200
+
+
+@app.route("/api/user/professional-profile/submit", methods=["POST"])
+@role_required(Role.USER)
+def submit_user_professional_profile():
+    from services.professional_profile_service import (
+        calculate_profile_completion,
+        serialize_professional_profile,
+    )
+    from tasks import compute_user_matches_task
+
+    current_user_id = int(get_jwt_identity())
+    profile = ProfessionalProfile.query.filter_by(user_id=current_user_id).first()
+    completion = calculate_profile_completion(profile)
+    if not completion["is_complete"]:
+        return jsonify({
+            "error": "Profile is incomplete",
+            "missing_fields": completion["missing_fields"],
+            "completion_percentage": completion["completion_percentage"],
+        }), 400
+
+    was_completed = profile.profile_status == "COMPLETED"
+    profile.profile_status = "COMPLETED"
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        logger.exception("Failed to submit professional profile for user_id=%s", current_user_id)
+        return jsonify({"error": "Failed to submit professional profile"}), 500
+
+    match_refresh_queued = False
+    if not was_completed:
+        try:
+            compute_user_matches_task.delay(current_user_id)
+            match_refresh_queued = True
+        except Exception:
+            logger.warning("Failed to enqueue match refresh on submit for user_id=%s", current_user_id)
+
+    return jsonify({
+        "message": "Professional profile submitted successfully",
+        "profile": serialize_professional_profile(profile),
+        "completion": completion,
+        "match_refresh_queued": match_refresh_queued,
+    }), 200
 
 
 @app.get("/api/notifications/stream", security=security)

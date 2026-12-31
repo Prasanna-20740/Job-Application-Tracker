@@ -102,6 +102,9 @@ def test_ai_resume_analyze_status_and_recommended_jobs(client, app):
         db.session.add(ra)
         db.session.flush()
 
+        from services.job_matching_service import build_candidate_profile, generate_candidate_version
+        u1_cv = generate_candidate_version(build_candidate_profile(resume_analysis=ra))
+
         for j, score in ((pub_job, 88.0), (draft_job, 90.0), (closed_job, 85.0), (expired_job, 92.0)):
             ja = JobAnalysis(job_id=j.id, analysis_version="v1", status="COMPLETED", required_skills_json=["Python"])
             db.session.add(ja)
@@ -112,6 +115,7 @@ def test_ai_resume_analyze_status_and_recommended_jobs(client, app):
                     job_id=j.id,
                     resume_analysis_id=ra.id,
                     job_analysis_id=ja.id,
+                    candidate_version=u1_cv,
                     score=score,
                     matched_skills_json=["Python"],
                     missing_skills_json=[],
@@ -238,6 +242,7 @@ def test_already_applied_isolation_between_users(client, app):
         db.session.add(ja)
         db.session.flush()
 
+        from services.job_matching_service import build_candidate_profile, generate_candidate_version
         for u in (u1, u2):
             ra = UserResumeAnalysis(
                 user_id=u.id,
@@ -249,12 +254,14 @@ def test_already_applied_isolation_between_users(client, app):
             )
             db.session.add(ra)
             db.session.flush()
+            cv = generate_candidate_version(build_candidate_profile(resume_analysis=ra))
             db.session.add(
                 JobMatch(
                     user_id=u.id,
                     job_id=job.id,
                     resume_analysis_id=ra.id,
                     job_analysis_id=ja.id,
+                    candidate_version=cv,
                     score=80.0,
                     matched_skills_json=["Python"],
                     missing_skills_json=[],
@@ -306,3 +313,79 @@ def test_celery_retry_on_transient_error_only(app):
                 result = analyze_job_task.run(999)
                 assert result["status"] == "FAILED"
                 mock_retry.assert_not_called()
+
+
+def test_recommended_jobs_manual_profile_only_and_outdated_version_excluded(client, app):
+    from app import ProfessionalProfile
+    from services.job_matching_service import build_candidate_profile, generate_candidate_version
+
+    with app.app_context():
+        user = _make_user("manual_api_u@example.com", Role.USER, "ACTIVE")
+        empty_user = _make_user("empty_api_u@example.com", Role.USER, "ACTIVE")
+        hr = _make_user("manual_api_hr@example.com", Role.HR, "APPROVED")
+        job = _make_job(hr.id, title="React Developer", status="PUBLISHED", deadline_days=10)
+        ja = JobAnalysis(job_id=job.id, analysis_version="v1", status="COMPLETED", required_skills_json=["React"])
+        db.session.add(ja)
+
+        profile = ProfessionalProfile(
+            user_id=user.id,
+            technical_skills=["React"],
+            preferred_role="React Developer",
+        )
+        db.session.add(profile)
+        db.session.flush()
+
+        current_cv = generate_candidate_version(build_candidate_profile(professional_profile=profile))
+        db.session.add(
+            JobMatch(
+                user_id=user.id,
+                job_id=job.id,
+                professional_profile_id=profile.id,
+                resume_analysis_id=None,
+                job_analysis_id=ja.id,
+                candidate_version=current_cv,
+                score=90.0,
+                matched_skills_json=["React"],
+                missing_skills_json=[],
+                explanation_json={"skills_score": 100.0},
+            )
+        )
+        # Outdated match row should never be returned
+        db.session.add(
+            JobMatch(
+                user_id=user.id,
+                job_id=job.id,
+                professional_profile_id=profile.id,
+                resume_analysis_id=None,
+                job_analysis_id=ja.id,
+                candidate_version="outdated-version-hash",
+                score=10.0,
+                matched_skills_json=[],
+                missing_skills_json=["React"],
+                explanation_json={"skills_score": 0.0},
+            )
+        )
+        db.session.commit()
+        job_id = job.id
+
+    hdr = {"Authorization": f"Bearer {_login(client, 'manual_api_u@example.com')}"}
+    empty_hdr = {"Authorization": f"Bearer {_login(client, 'empty_api_u@example.com')}"}
+
+    # Manual-profile-only user gets current match only (not outdated row)
+    res = client.get("/api/ai/recommended-jobs", headers=hdr)
+    assert res.status_code == 200
+    recs = res.get_json()["recommendations"]
+    assert len(recs) == 1
+    assert recs[0]["match"]["score"] == 90.0
+    assert recs[0]["match"]["candidate_version"] == current_cv
+    assert recs[0]["already_applied"] is False
+
+    # Detail endpoint matches current candidate_version
+    detail = client.get(f"/api/ai/jobs/{job_id}/match", headers=hdr)
+    assert detail.status_code == 200
+    assert detail.get_json()["match"]["score"] == 90.0
+
+    # User with neither profile nor completed resume gets empty list
+    empty_res = client.get("/api/ai/recommended-jobs", headers=empty_hdr)
+    assert empty_res.status_code == 200
+    assert empty_res.get_json()["recommendations"] == []

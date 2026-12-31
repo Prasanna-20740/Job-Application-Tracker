@@ -22,7 +22,9 @@ import {
 
 import { Button } from '../components/ui/button';
 import { getSettings } from '../services/settingsService';
+import useAuth from '../hooks/useAuth';
 import SettingsPage from './Settings';
+import ProfessionalProfileForm from '../components/profile/ProfessionalProfileForm';
 
 // Memoized personal information card
 const ProfileDetailCard = memo(function ProfileDetailCard({ item }) {
@@ -52,6 +54,8 @@ const ProfileDetailCard = memo(function ProfileDetailCard({ item }) {
 });
 
 function Profile() {
+  const { user: authUser } = useAuth();
+  const isUserRole = authUser?.role === 'USER';
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('profile');
@@ -176,7 +180,7 @@ function Profile() {
 
       </div>
 
-      <div className="flex gap-2 border-b border-border pb-2">
+      <div className="flex flex-wrap gap-2 border-b border-border pb-2">
         <button
           type="button"
           onClick={() => setActiveTab('profile')}
@@ -188,6 +192,19 @@ function Profile() {
         >
           Profile Overview
         </button>
+        {isUserRole && (
+          <button
+            type="button"
+            onClick={() => setActiveTab('professional')}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+              activeTab === 'professional'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+            }`}
+          >
+            Professional Profile
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
@@ -203,6 +220,8 @@ function Profile() {
 
       {activeTab === 'settings' ? (
         <SettingsPage />
+      ) : activeTab === 'professional' && isUserRole ? (
+        <ProfessionalProfileForm />
       ) : (
         <>
 

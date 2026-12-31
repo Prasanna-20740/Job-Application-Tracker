@@ -1,18 +1,22 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import {
   BriefcaseBusiness,
   CalendarDays,
+  FileUp,
   LayoutGrid,
   List,
   Plus,
   RefreshCw,
+  Send,
   Trophy,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import useAuth from '../hooks/useAuth';
 import {
   useApplicationStore,
   selectFilteredApplications,
@@ -21,6 +25,8 @@ import {
 } from '../store/applicationStore';
 
 import ApplicationCard from '../components/applications/ApplicationCard';
+import DashboardAnalytics from '../components/dashboard/DashboardAnalytics';
+import RecommendedJobsSection from '../components/dashboard/RecommendedJobsSection';
 const ApplicationForm = lazy(
   () => import('../components/applications/ApplicationForm'),
 );
@@ -54,12 +60,15 @@ import {
 const STATUSES = ['APPLIED', 'PHONE_SCREEN', 'INTERVIEW', 'OFFER', 'REJECTED'];
 
 function Dashboard() {
+  const { user } = useAuth();
+  const isUserRole = user?.role === 'USER';
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState('grid');
 
   // Zustand selectors
+  const allApplications = useApplicationStore((state) => state.applications);
   const applications = useApplicationStore(
     useShallow(selectPaginatedApplications),
   );
@@ -194,32 +203,127 @@ function Dashboard() {
     toast.success('Application added successfully');
   }
 
-  // Summary statistics
-  const totalApplications = filteredApplications.length;
-  const interviewCount = filteredApplications.filter(
-    (app) => app.status === 'INTERVIEW',
+  // Summary statistics (always reflect real API data)
+  const totalApplications = allApplications.length;
+  const appliedCount = allApplications.filter((app) => app.status === 'APPLIED').length;
+  const interviewCount = allApplications.filter((app) => app.status === 'INTERVIEW').length;
+  const offerCount = allApplications.filter((app) => app.status === 'OFFER').length;
+  const rejectedCount = allApplications.filter((app) => app.status === 'REJECTED').length;
+
+  const responseCount = allApplications.filter(
+    (app) => app.status && app.status !== 'APPLIED',
   ).length;
-  const offerCount = filteredApplications.filter(
-    (app) => app.status === 'OFFER',
-  ).length;
+  const responseRate = totalApplications
+    ? Math.round((responseCount / totalApplications) * 100)
+    : 0;
+  const interviewRate = totalApplications
+    ? Math.round((interviewCount / totalApplications) * 100)
+    : 0;
+
+  const statCards = [
+    {
+      label: 'Total Applications',
+      value: totalApplications,
+      sub: 'All tracked submissions',
+      status: 'ALL',
+      icon: BriefcaseBusiness,
+      accent: 'text-indigo-600 dark:text-indigo-400',
+      badge: 'bg-indigo-500/10',
+    },
+    {
+      label: 'Applied',
+      value: appliedCount,
+      sub: 'Awaiting response',
+      status: 'APPLIED',
+      icon: Send,
+      accent: 'text-blue-600 dark:text-blue-400',
+      badge: 'bg-blue-500/10',
+    },
+    {
+      label: 'Interviews',
+      value: interviewCount,
+      sub: 'Interview stage',
+      status: 'INTERVIEW',
+      icon: Users,
+      accent: 'text-amber-600 dark:text-amber-400',
+      badge: 'bg-amber-500/10',
+    },
+    {
+      label: 'Offers',
+      value: offerCount,
+      sub: 'Job offers received',
+      status: 'OFFER',
+      icon: Trophy,
+      accent: 'text-emerald-600 dark:text-emerald-400',
+      badge: 'bg-emerald-500/10',
+    },
+    {
+      label: 'Rejected',
+      value: rejectedCount,
+      sub: 'Closed applications',
+      status: 'REJECTED',
+      icon: XCircle,
+      accent: 'text-rose-600 dark:text-rose-400',
+      badge: 'bg-rose-500/10',
+    },
+  ];
+
+  const greetingName = user?.username || 'there';
 
   return (
-    <div className="space-y-8">
-      {/* Dashboard Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
-            Dashboard
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Track and manage your job applications in one place.
-          </p>
-        </div>
+    <div className="space-y-6">
+      {/* Welcome & Quick Actions Hero */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#13203B] via-[#1a2c50] to-[#1e325c] p-5 text-white shadow-md sm:p-7">
+        <div className="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-[#FFC845]/10 blur-2xl" />
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#FFC845]">
+              Job Search Overview
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
+              Welcome back, {greetingName}
+            </h1>
+            <p className="mt-1.5 max-w-xl text-sm text-slate-200">
+              Track every application, monitor your pipeline momentum, and explore personalized job matches.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs">
+              <span className="rounded-full bg-white/10 px-3 py-1 font-medium text-white backdrop-blur-xs">
+                Response Rate: <strong className="text-[#FFC845]">{responseRate}%</strong>
+              </span>
+              <span className="rounded-full bg-white/10 px-3 py-1 font-medium text-white backdrop-blur-xs">
+                Interview Rate: <strong className="text-[#FFC845]">{interviewRate}%</strong>
+              </span>
+            </div>
+          </div>
 
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus className="mr-2 size-4" />
-          Add Application
-        </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              onClick={() => setDialogOpen(true)}
+              className="bg-[#FFC845] font-semibold text-[#13203B] hover:bg-[#ffd66e]"
+            >
+              <Plus className="mr-1.5 size-4" />
+              Add Application
+            </Button>
+            {isUserRole && (
+              <Button
+                variant="outline"
+                className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+                render={<Link to="/recommended-jobs" />}
+              >
+                <FileUp className="mr-1.5 size-4" />
+                Upload Resume
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+              render={<Link to="/job-openings" />}
+            >
+              <BriefcaseBusiness className="mr-1.5 size-4" />
+              View Jobs
+            </Button>
+          </div>
+        </div>
       </div>
 
       {/* Add Application Dialog */}
@@ -240,51 +344,41 @@ function Dashboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-muted-foreground">
-              Total Applications
-            </p>
-            <BriefcaseBusiness className="size-5 text-primary" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-foreground">
-            {totalApplications}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Applications matching your filter
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-muted-foreground">
-              Interviews
-            </p>
-            <Users className="size-5 text-yellow-500" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-foreground">
-            {interviewCount}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Interview stage applications
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-5 shadow-sm sm:col-span-2 lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-muted-foreground">Offers</p>
-            <Trophy className="size-5 text-green-500" />
-          </div>
-          <p className="mt-3 text-3xl font-bold text-foreground">
-            {offerCount}
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Job offers received
-          </p>
-        </div>
+      {/* Summary Cards (clickable filters) */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {statCards.map((card) => {
+          const Icon = card.icon;
+          const active = filters.status === card.status;
+          return (
+            <button
+              key={card.label}
+              type="button"
+              onClick={() => handleFilterChange(card.status)}
+              className={`rounded-2xl border bg-card p-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                active ? 'border-primary ring-1 ring-primary/30' : 'border-border'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="truncate text-xs font-medium text-muted-foreground">
+                  {card.label}
+                </p>
+                <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${card.badge}`}>
+                  <Icon className={`size-4 ${card.accent}`} />
+                </span>
+              </div>
+              <p className="mt-2 text-2xl font-bold tabular-nums text-foreground">
+                {card.value}
+              </p>
+              <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+                {card.sub}
+              </p>
+            </button>
+          );
+        })}
       </div>
+
+      {/* Application Analytics */}
+      <DashboardAnalytics applications={allApplications} />
 
       {/* Applications Section */}
       <section className="space-y-5">
@@ -483,6 +577,9 @@ function Dashboard() {
           </div>
         </div>
       )}
+
+      {/* Recommended Jobs For You (USER role only) */}
+      {isUserRole && <RecommendedJobsSection />}
     </div>
   );
 }

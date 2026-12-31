@@ -310,7 +310,7 @@ def analyze_job_task(self, job_id, analysis_version=None):
     max_retries=2,
     default_retry_delay=10
 )
-def compute_user_matches_task(self, user_id, resume_analysis_id):
+def compute_user_matches_task(self, user_id, resume_analysis_id=None):
     from datetime import date
     from sqlalchemy.exc import OperationalError
     from app import (
@@ -318,21 +318,47 @@ def compute_user_matches_task(self, user_id, resume_analysis_id):
         Job,
         JobAnalysis,
         JobMatch,
+        ProfessionalProfile,
         UserResumeAnalysis,
     )
     from services.ai_job_analyzer import DEFAULT_JOB_ANALYSIS_VERSION, analyze_and_store_job
-    from services.job_matching_service import compute_and_store_match
+    from services.job_matching_service import (
+        build_candidate_profile,
+        compute_and_store_match,
+        generate_candidate_version,
+    )
 
     try:
         user = db.session.get(User, user_id)
         if user is None:
+            logger.info("Skipping match computation: user_id=%s not found", user_id)
             return {"status": "SKIPPED", "matches": 0}
 
         preferred_location = user.preferred_location
+        profile = ProfessionalProfile.query.filter_by(user_id=user_id).first()
 
-        ra = db.session.get(UserResumeAnalysis, resume_analysis_id)
-        if ra is None or ra.user_id != user_id or ra.status != "COMPLETED":
+        ra = None
+        if resume_analysis_id is not None:
+            candidate_ra = db.session.get(UserResumeAnalysis, resume_analysis_id)
+            if candidate_ra is not None and candidate_ra.user_id == user_id and candidate_ra.status == "COMPLETED":
+                ra = candidate_ra
+        else:
+            ra = (
+                UserResumeAnalysis.query.filter_by(user_id=user_id, status="COMPLETED")
+                .order_by(UserResumeAnalysis.id.desc())
+                .first()
+            )
+
+        if profile is None and ra is None:
+            logger.info("Skipping match computation: no profile or completed resume for user_id=%s", user_id)
             return {"status": "SKIPPED", "matches": 0}
+
+        candidate_data = build_candidate_profile(
+            resume_analysis=ra,
+            professional_profile=profile,
+            preferred_location=preferred_location,
+        )
+        candidate_version = generate_candidate_version(candidate_data)
 
         today = date.today()
         active_jobs = Job.query.filter(
@@ -341,33 +367,47 @@ def compute_user_matches_task(self, user_id, resume_analysis_id):
         ).all()
 
         count = 0
+        failed = 0
 
         for job in active_jobs:
-            ja = JobAnalysis.query.filter_by(
-                job_id=job.id,
-                analysis_version=DEFAULT_JOB_ANALYSIS_VERSION
-            ).first()
+            try:
+                ja = JobAnalysis.query.filter_by(
+                    job_id=job.id,
+                    analysis_version=DEFAULT_JOB_ANALYSIS_VERSION,
+                ).first()
 
-            if ja is None or ja.status != "COMPLETED":
-                ja = analyze_and_store_job(
+                if ja is None or ja.status != "COMPLETED":
+                    ja = analyze_and_store_job(
+                        db,
+                        JobAnalysis,
+                        job,
+                        analysis_version=DEFAULT_JOB_ANALYSIS_VERSION,
+                    )
+
+                compute_and_store_match(
                     db,
-                    JobAnalysis,
+                    JobMatch,
+                    user_id,
                     job,
-                    analysis_version=DEFAULT_JOB_ANALYSIS_VERSION
+                    resume_analysis=ra,
+                    job_analysis=ja,
+                    preferred_location=preferred_location,
+                    professional_profile=profile,
                 )
+                count += 1
+            except (OperationalError, ConnectionError, TimeoutError):
+                raise
+            except Exception:
+                db.session.rollback()
+                failed += 1
+                logger.exception("Match computation failed for user_id=%s job_id=%s", user_id, job.id)
 
-            compute_and_store_match(
-                db,
-                JobMatch,
-                user_id,
-                job,
-                ra,
-                ja,
-                preferred_location=preferred_location
-            )
-            count += 1
-
-        return {"status": "COMPLETED", "matches": count}
+        return {
+            "status": "COMPLETED",
+            "matches": count,
+            "failed": failed,
+            "candidate_version": candidate_version,
+        }
     except (OperationalError, ConnectionError, TimeoutError) as exc:
         db.session.rollback()
         logger.warning(
@@ -380,3 +420,74 @@ def compute_user_matches_task(self, user_id, resume_analysis_id):
         db.session.rollback()
         logger.exception("Unexpected error in compute_user_matches_task for user_id=%s", user_id)
         return {"status": "FAILED", "error": "Match computation failed"}
+
+
+@celery.task(
+    bind=True,
+    name="tasks.match_job_for_eligible_candidates",
+    max_retries=2,
+    default_retry_delay=10
+)
+def match_job_for_eligible_candidates_task(self, job_id, analysis_version=None):
+    from datetime import date
+    from sqlalchemy.exc import OperationalError
+    from app import (
+        Job,
+        JobAnalysis,
+        ProfessionalProfile,
+        Role,
+        User,
+        UserResumeAnalysis,
+    )
+    from services.ai_job_analyzer import DEFAULT_JOB_ANALYSIS_VERSION, analyze_and_store_job
+
+    version = analysis_version or DEFAULT_JOB_ANALYSIS_VERSION
+    try:
+        job = db.session.get(Job, job_id)
+        if job is None or job.status != "PUBLISHED" or job.application_deadline < date.today():
+            logger.info("Skipping candidate match dispatch: job_id=%s not active/published", job_id)
+            return {"status": "SKIPPED", "dispatched": 0}
+
+        ja = JobAnalysis.query.filter_by(job_id=job.id, analysis_version=version).first()
+        if ja is None or ja.status != "COMPLETED":
+            ja = analyze_and_store_job(db, JobAnalysis, job, analysis_version=version)
+
+        profile_user_ids = {
+            uid for (uid,) in (
+                db.session.query(ProfessionalProfile.user_id)
+                .join(User, User.id == ProfessionalProfile.user_id)
+                .filter(User.role == Role.USER)
+                .all()
+            )
+        }
+        resume_user_ids = {
+            uid for (uid,) in (
+                db.session.query(UserResumeAnalysis.user_id)
+                .join(User, User.id == UserResumeAnalysis.user_id)
+                .filter(User.role == Role.USER, UserResumeAnalysis.status == "COMPLETED")
+                .distinct()
+                .all()
+            )
+        }
+        eligible_user_ids = sorted(profile_user_ids | resume_user_ids)
+
+        dispatched = 0
+        failed = 0
+        for uid in eligible_user_ids:
+            try:
+                compute_user_matches_task.delay(uid)
+                dispatched += 1
+            except Exception:
+                failed += 1
+                logger.warning("Failed to dispatch match task for user_id=%s job_id=%s", uid, job_id)
+
+        logger.info("Dispatched %s match tasks for job_id=%s (failed=%s)", dispatched, job_id, failed)
+        return {"status": "COMPLETED", "job_analysis_id": ja.id, "dispatched": dispatched, "failed": failed}
+    except (OperationalError, ConnectionError, TimeoutError) as exc:
+        db.session.rollback()
+        logger.warning("Transient failure in match_job_for_eligible_candidates_task for job_id=%s (%s); retrying", job_id, type(exc).__name__)
+        raise self.retry(exc=exc)
+    except Exception:
+        db.session.rollback()
+        logger.exception("Unexpected error in match_job_for_eligible_candidates_task for job_id=%s", job_id)
+        return {"status": "FAILED", "error": "Job candidate matching dispatch failed"}
